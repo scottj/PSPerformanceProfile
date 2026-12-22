@@ -10,13 +10,13 @@
 | On battery: restore works, switching on is refused | Passed |
 | Ten rounds of on, on, off | Passed: every restore verified, saved settings never replaced |
 | Changes by other software | Detected and reported as drift, saved settings kept |
-| Completing `on` and `off` after such changes | **Added later, not yet tried on hardware** |
+| Completing `on` and `off` after such changes | Passed: switched on again with cores unparked, and switched off keeping the newer power mode |
 | Uninstall while active, then again | Passed: everyday settings restored first, no managed plan left |
 | Inference and gaming performance | **No recorded results**; no gain is claimed |
 
 The hardware results were reported by the maintainer on 22 December 2026, from one laptop, on commit `8c558f7`. A vendor control utility that sets the Windows power plan and mode was closed for the restart, sleep, final battery, repeated-switching and uninstall tests. With it running, it switched the profile off at sign-in and on a power change. After restoring, the everyday plan, plugged-in mode and the four processor values were back to their original values, and the battery mode was unchanged. Each restore also compared every value of the everyday plan, hidden ones included, with its saved copy and reported no difference.
 
-The way `on` and `off` handle changes by other software was reworked after these tests, and the restore code changed with it. Recheck switching on and off, with and without such a change.
+The way `on` and `off` handle changes by other software was reworked after these tests. On commit `4d93bae`, with the vendor utility running, the maintainer rechecked drift detection, switching on and off after a change, core parking, and an ordinary on and off. All passed. The restart, sleep, battery, repeated-switching and uninstall tests were not repeated on that commit.
 
 Not covered on hardware: unplugging in the middle of a switch, the Windows permission prompt, and any other computer.
 
