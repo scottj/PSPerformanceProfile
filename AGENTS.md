@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Reversible, opt-in Windows AC performance plan for the one computer described in the local `machine.json`. PowerShell 7 only, no third-party dependencies. Open items are in `ISSUES.md`.
+Reversible, opt-in Windows AC performance plan for the one computer described in the local `machine.json`. PowerShell 7 only, no third-party dependencies. `SPEC.md` is the source of truth for purpose and required behavior: read it before changing behavior, and update it when a requirement changes. Open items are in `ISSUES.md`.
 
 ## Commands
 

@@ -3,7 +3,7 @@ param([switch]$IncludeLocal)
 $ErrorActionPreference = 'Stop'
 $dist = Join-Path $PSScriptRoot 'dist'; [void][IO.Directory]::CreateDirectory($dist); $zip = Join-Path $dist $(if ($IncludeLocal) { 'WinPerfProfile-v1-local.zip' } else { 'WinPerfProfile-v1.zip' })
 # Generated or local files (test results, examples, machine.json) stay out unless -IncludeLocal is given for personal use.
-$names = 'winperf.ps1', 'install.ps1', 'uninstall.ps1', 'build.ps1', 'README.md', 'machine.example.json'; if ($IncludeLocal) { $names += 'machine.json' }
+$names = 'winperf.ps1', 'install.ps1', 'uninstall.ps1', 'build.ps1', 'README.md', 'SPEC.md', 'machine.example.json'; if ($IncludeLocal) { $names += 'machine.json' }
 $files = @($names | ForEach-Object { Get-Item -LiteralPath (Join-Path $PSScriptRoot $_) })
 $files += 'lib', 'shell', 'tests', 'bench', 'docs' | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot $_) -File -Recurse } | Where-Object FullName -NotLike (Join-Path $PSScriptRoot 'tests\results\*')
 $files = $files | Sort-Object FullName -Unique

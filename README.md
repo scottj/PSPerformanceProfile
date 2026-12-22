@@ -1,6 +1,6 @@
 # Windows performance profile v1
 
-A reversible, opt-in AC power plan for one laptop that you describe in `machine.json`. No resident service, login task, automatic switching or registry writes by this code. Start with [docs/USER-GUIDE.md](docs/USER-GUIDE.md). Status of validation: [docs/RESULTS.md](docs/RESULTS.md).
+A reversible, opt-in AC power plan for one laptop that you describe in `machine.json`. No resident service, login task, automatic switching or registry writes by this code. Its purpose and required behavior are in [SPEC.md](SPEC.md). To use it, start with [docs/USER-GUIDE.md](docs/USER-GUIDE.md). Status of validation: [docs/RESULTS.md](docs/RESULTS.md).
 
 | Path | Content |
 |---|---|
