@@ -4,12 +4,14 @@
 |---|---|
 | Functional correctness, fake Windows provider | Passed |
 | Read-only calls against real Windows | Passed |
-| Core functions on a real laptop, earlier build | Working, as reported by the maintainer |
-| The same on the current version | **To be rechecked** |
-| Full hardware acceptance (`BENCHMARK.md`, section 1) | **No recorded results** |
+| Install, switch on, status and restore on a real hybrid-core laptop | Passed, 22 December 2026 |
+| Core parking on that laptop, idle and under synthetic load | Passed: every performance and standard efficiency core unparked in all 15 samples of each window |
+| Restart, sleep, unplugging, battery restore, repeated cycles and uninstall on hardware | **Not yet recorded** |
 | Inference and gaming performance | **No recorded results**; no gain is claimed |
 
-Changes since the earlier build that matter on hardware: machine details moved to `machine.json`, the Configure action was added, the utility became a PowerShell module, and the project, folders, plan and main script were renamed. If an earlier build is installed, uninstall it with that same copy first; the current version does not look in its folders.
+The hardware results are single runs reported by the maintainer, on commit `8c558f7`. After restoring, the everyday plan, plugged-in mode and the four processor values were back to their original values, and the battery mode was unchanged.
+
+If a build from before the rename is installed, uninstall it with that same copy first; the current version does not look in its folders.
 
 ## Automated tests
 
@@ -29,7 +31,7 @@ The mock engine's 5% "gain" is a constant, not a measurement.
 
 ## Known limits
 
-- The Windows functions that duplicate, write, activate, set the mode and delete, and the real permission prompt, are not exercised by the automated tests. Do section 1 of `BENCHMARK.md` before relying on the profile.
+- The Windows functions that duplicate, write, activate, set the mode and delete, and the real permission prompt, are not exercised by the automated tests, only by the hardware runs above. The permission prompt has no recorded run. Do section 1 of `BENCHMARK.md` before relying on the profile.
 - Windows can return code 1640 for power changes by standard users in a Remote Desktop session. Install and Performance report it and stop; sign in at the computer itself.
 - P, E and LP-E detection relies on efficiency class and shared cache. Verify reports insufficient data if the result differs from `machine.json`.
 - Memory guards are evaluated after each launch, not during it, so a breach stops the next launch, not the current one.

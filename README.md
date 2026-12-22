@@ -2,7 +2,7 @@
 
 A reversible, opt-in Windows 11 power profile that keeps CPU cores ready for demanding work, such as local AI inference and games. Windows normally parks idle cores to save power; this profile keeps performance and standard efficiency cores unparked while plugged in, and gives you a dependable way back to your everyday settings.
 
-**Status:** an earlier build worked on the maintainer's laptop. The current version has passed its automated tests but has not been rechecked on that laptop yet, and no speed gain is claimed. Details are in [docs/RESULTS.md](docs/RESULTS.md). Expect more heat and power use, and measure on your own computer.
+**Status:** installing, switching on, core parking (idle and under load) and restoring all work on one real laptop with a hybrid processor. Restart, battery and uninstall checks on hardware are still to be recorded, and no speed gain is claimed. Details are in [docs/RESULTS.md](docs/RESULTS.md). Expect more heat and power use, and measure on your own computer.
 
 ## Quick start
 
