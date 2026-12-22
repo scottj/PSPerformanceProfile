@@ -2,7 +2,7 @@
 
 A reversible, opt-in Windows 11 power profile that keeps CPU cores ready for demanding work, such as local AI inference and games. Windows normally parks idle cores to save power; this profile keeps performance and standard efficiency cores unparked while plugged in, and gives you a dependable way back to your everyday settings.
 
-**Any speed gain is unproven.** Real power-plan changes and performance on target hardware have not been validated yet: see [docs/RESULTS.md](docs/RESULTS.md). Expect more heat and power use, and measure on your own computer.
+**Status:** an earlier build worked on the maintainer's laptop. The current version has passed its automated tests but has not been rechecked on that laptop yet, and no speed gain is claimed. Details are in [docs/RESULTS.md](docs/RESULTS.md). Expect more heat and power use, and measure on your own computer.
 
 ## Quick start
 
@@ -53,3 +53,7 @@ Test results go to `tests\results`. For sample output of every action and of a s
 - **Elevation**, if Windows demands it for creating or deleting the plan, runs only `cmd.exe` and `powercfg.exe` from System32 with validated GUIDs and integers. This utility's own scripts are never elevated.
 - **Recovery is by state, not by step.** Each live value must be the saved one or the one this utility wrote. Anything else is another controller's change and needs `-AcceptConflict`.
 - **The effective mode** is read with `PowerGetEffectiveOverlayScheme`, which Windows exports but Microsoft does not document. If it disappears, Install refuses.
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) for reporting vulnerabilities. Licensed under the [MIT License](LICENSE).

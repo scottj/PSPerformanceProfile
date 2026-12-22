@@ -4,9 +4,12 @@
 |---|---|
 | Functional correctness, fake Windows provider | Passed |
 | Read-only calls against real Windows | Passed |
-| Real power-plan writes | **Not run** |
-| Lifecycle, power transitions and parking on target hardware | **Pending** |
-| Inference and gaming performance | **Pending**; no gain is claimed |
+| Core functions on a real laptop, earlier build | Working, as reported by the maintainer |
+| The same on the current version | **To be rechecked** |
+| Full hardware acceptance (`BENCHMARK.md`, section 1) | **No recorded results** |
+| Inference and gaming performance | **No recorded results**; no gain is claimed |
+
+Changes since the earlier build that matter on hardware: machine details moved to `machine.json`, the Configure action was added, and the project, folders, plan and main script were renamed. If an earlier build is installed, uninstall it with that same copy first; the current version does not look in its folders.
 
 ## Automated tests
 
@@ -26,7 +29,7 @@ The mock engine's 5% "gain" is a constant, not a measurement.
 
 ## Known limits
 
-- The Windows functions that duplicate, write, activate, set the mode and delete, and the real permission prompt, have not been exercised by these tests. Do section 1 of `BENCHMARK.md` before relying on the profile.
+- The Windows functions that duplicate, write, activate, set the mode and delete, and the real permission prompt, are not exercised by the automated tests. Do section 1 of `BENCHMARK.md` before relying on the profile.
 - Windows can return code 1640 for power changes by standard users in a Remote Desktop session. Install and Performance report it and stop; sign in at the computer itself.
 - P, E and LP-E detection relies on efficiency class and shared cache. Verify reports insufficient data if the result differs from `machine.json`.
 - Memory guards are evaluated after each launch, not during it, so a breach stops the next launch, not the current one.

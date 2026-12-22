@@ -176,7 +176,7 @@ Simulated results must be labeled as simulated and can never produce a recommend
 
 ## 12. Privacy
 
-The repository and the public package must not contain personal or machine details: names, account names, local paths, hardware identity, baseline values from a real computer, engine details, or real measurements. These stay in git-ignored local files. `build.ps1 -IncludeLocal` makes a personal package that must not be published.
+The repository and the public package must not contain personal or machine details, apart from the author name in the license and commits: names, account names, local paths, hardware identity, baseline values from a real computer, engine details, or real measurements. These stay in git-ignored local files. `build.ps1 -IncludeLocal` makes a personal package that must not be published.
 
 ## 13. Microsoft references
 
