@@ -5,7 +5,7 @@ Do the functional checks first. Everything here needs the computer described in 
 ## 1. Functional acceptance
 
 ```powershell
-$w = '.\winperf.ps1'
+$w = '.\PSPerformanceProfile.ps1'
 pwsh -NoProfile -File $w Status -Json > before.json
 pwsh -NoProfile -File $w Install; pwsh -NoProfile -File $w Install
 1..10 | % { pwsh -NoProfile -File $w Performance; pwsh -NoProfile -File $w Performance; pwsh -NoProfile -File $w Restore }

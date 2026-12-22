@@ -77,7 +77,7 @@ It follows that these four values must be tracked separately: active plan, confi
 | Recover | Show an unfinished transaction and the live state, then finish or undo it. |
 | Uninstall | Restore first if active. Remove only the owned, inactive, unmodified plan, plus shortcuts and program files. Keep logs and recovery information. |
 
-- All actions go through `winperf.ps1`. The Start menu has Performance, Restore everyday and Status; each must keep its result visible until dismissed.
+- All actions go through `PSPerformanceProfile.ps1`. The Start menu has Performance, Restore everyday and Status; each must keep its result visible until dismissed.
 - `-Json` prints one JSON object and nothing else to stdout. `-WhatIf` checks and describes without writing anything.
 - `shell/performance.ps1` is an optional convenience command. Install and Uninstall must not edit the user's PowerShell profile.
 

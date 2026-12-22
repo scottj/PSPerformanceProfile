@@ -3,7 +3,7 @@ param([string]$OutFile)
 . (Join-Path $PSScriptRoot 'Common.ps1')
 . (Join-Path $Root 'lib\WindowsProvider.ps1')
 $p = New-WppWindowsProvider
-$pwsh = Join-Path $PSHOME 'pwsh.exe'; $cli = Join-Path $Root 'winperf.ps1'
+$pwsh = Join-Path $PSHOME 'pwsh.exe'; $cli = Join-Path $Root 'PSPerformanceProfile.ps1'
 Test 'provider and powercfg agree on the active plan' { $t = & "$env:SystemRoot\System32\powercfg.exe" /getactivescheme; True ("$t" -match (& $p.GetActiveScheme).Value) "$t" }
 Test 'fake and Windows providers expose the same operations' { Equal ((New-FakeProvider 'x').Keys | Sort-Object | Join-String -Separator ',') ($p.Keys | Sort-Object | Join-String -Separator ',') }
 Test 'all indices are readable, including the four policy settings' { $i = & $p.ReadIndices (& $p.GetActiveScheme).Value; True ($i.Count -gt 100) "count $($i.Count)"; foreach ($s in '0cc5b647-c1df-4637-891a-dec35c318583', '36687f9e-e3a5-4dbf-b1dc-15eb381c6864') { True ($i["$Sub/$s"] -match '^\d+\|\d+$') $s } }

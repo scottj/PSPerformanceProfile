@@ -38,7 +38,7 @@ function Get-WppModeName($Guid) { if ($null -eq $Guid) { 'unknown' } elseif ($sc
 
 function Get-WppMachine($Ctx) {
     # Local description of the one computer this copy is for. Used to refuse other hardware and detect drift, never as a restore source.
-    if (-not $Ctx.MachineFile -or -not (Test-Path -LiteralPath $Ctx.MachineFile)) { Stop-Wpp Unsupported 'machine.json is missing. Copy machine.example.json to machine.json next to winperf.ps1 and describe this computer. Nothing was changed.' }
+    if (-not $Ctx.MachineFile -or -not (Test-Path -LiteralPath $Ctx.MachineFile)) { Stop-Wpp Unsupported 'machine.json is missing. Copy machine.example.json to machine.json next to PSPerformanceProfile.ps1 and describe this computer. Nothing was changed.' }
     try {
         $m = [IO.File]::ReadAllText($Ctx.MachineFile) | ConvertFrom-Json -AsHashtable
         foreach ($k in 'modelPattern', 'cpuPattern') { if ([string]::IsNullOrWhiteSpace($m[$k]) -or '' -match $m[$k]) { throw "$k must be a pattern that identifies this computer" } }
@@ -383,7 +383,7 @@ function Invoke-WppInstall($Ctx) {
     @{ message = 'Installed. Everyday settings are still active; use the Performance shortcut when you want the profile.'; planGuid = $new }
 }
 
-$script:Files = 'winperf.ps1', 'lib\Core.psm1', 'lib\WindowsProvider.ps1', 'lib\Native.cs', 'docs\USER-GUIDE.md'
+$script:Files = 'PSPerformanceProfile.ps1', 'lib\Core.psm1', 'lib\WindowsProvider.ps1', 'lib\Native.cs', 'docs\USER-GUIDE.md'
 function Install-WppFiles($Ctx) {
     if (-not $Ctx.InstallDir) { return }
     if ((Join-Path $Ctx.SourceDir '.') -ne (Join-Path $Ctx.InstallDir '.')) {

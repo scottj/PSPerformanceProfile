@@ -9,7 +9,7 @@ Copy `machine.example.json` to `machine.json` in the same folder and fill it in.
 | Field | Where to find it |
 |---|---|
 | `modelPattern`, `cpuPattern` | Distinctive part (a regular expression) of `(Get-CimInstance Win32_ComputerSystem).Model` and `(Get-CimInstance Win32_Processor).Name` |
-| `baseline` | Your everyday plan, modes and AC values: `winperf.ps1 Status -Json`. DC values: `powercfg /qh SCHEME_CURRENT SUB_PROCESSOR` (convert from hexadecimal) |
+| `baseline` | Your everyday plan, modes and AC values: `PSPerformanceProfile.ps1 Status -Json`. DC values: `powercfg /qh SCHEME_CURRENT SUB_PROCESSOR` (convert from hexadecimal) |
 | `topology` | Logical processor numbers of the performance, standard efficiency and low-power efficiency cores. Use `[]` if there are none |
 
 Check that the target values (parking minimums 100, energy preference 25) make sense for your hardware before using them.
@@ -21,9 +21,9 @@ Check that the target values (parking minimums 100, energy preference 25) make s
 3. Open PowerShell 7 (`pwsh`, not "Windows PowerShell") as yourself, not as administrator, in the extracted folder:
 
 ```powershell
-pwsh -NoProfile -File .\winperf.ps1 Status
-pwsh -NoProfile -File .\winperf.ps1 Install -WhatIf
-pwsh -NoProfile -File .\winperf.ps1 Install
+pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Status
+pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Install -WhatIf
+pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Install
 ```
 
 Installing leaves your everyday settings active. If the computer differs from the baseline in `machine.json`, Install lists every difference and stops; it prints the `-SourceScheme` option to use if you accept them. If Windows needs permission to create the plan, you see one prompt for `cmd.exe` running `powercfg`.
@@ -54,7 +54,7 @@ If you uninstall, remove the line from your profile.
 
 ## Command line
 
-`pwsh -NoProfile -File .\winperf.ps1 <action> [options]`
+`pwsh -NoProfile -File .\PSPerformanceProfile.ps1 <action> [options]`
 
 Actions: `Install`, `Status`, `Performance`, `Restore`, `Toggle`, `Verify`, `Recover`, `Uninstall`.
 
@@ -87,4 +87,4 @@ Run Status, then Recover. If neither works, follow `%LOCALAPPDATA%\PSPerformance
 
 ## Uninstall
 
-`pwsh -NoProfile -File .\winperf.ps1 Uninstall` restores everyday settings if needed, then removes the managed plan, shortcuts and program files. Logs and the recovery card stay in `%LOCALAPPDATA%\PSPerformanceProfile`; delete that folder yourself if you do not want them.
+`pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Uninstall` restores everyday settings if needed, then removes the managed plan, shortcuts and program files. Logs and the recovery card stay in `%LOCALAPPDATA%\PSPerformanceProfile`; delete that folder yourself if you do not want them.

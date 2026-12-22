@@ -27,7 +27,7 @@ Test 'atomic write replaces content and leaves no temp files' { $w = New-FakeWor
 Test 'real shortcuts are created in a temp folder, use pwsh -NoProfile, and only ours are removed' {
     $w = New-FakeWorld; $p = New-WppWindowsProvider; $d = Join-Path $w.Dir 'menu'; $i = Join-Path $w.Dir 'program files'
     & $p.SetShortcuts $d $i; $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d 'Restore everyday.lnk'))
-    True ($l.TargetPath -match 'pwsh\.exe$') $l.TargetPath; Equal "-NoProfile -File `"$i\winperf.ps1`" Restore -Pause" $l.Arguments
+    True ($l.TargetPath -match 'pwsh\.exe$') $l.TargetPath; Equal "-NoProfile -File `"$i\PSPerformanceProfile.ps1`" Restore -Pause" $l.Arguments
     [IO.File]::WriteAllText((Join-Path $d 'other.txt'), 'x'); & $p.RemoveShortcuts $d $i; Equal 'other.txt' ((Get-ChildItem -LiteralPath $d).Name -join ',')
 }
 Test 'machine.json: missing, incomplete or match-anything files are refused before writes' {

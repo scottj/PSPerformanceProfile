@@ -39,7 +39,7 @@ function Invoke-WppElevatedPowercfg {
 function Get-WppShortcutSpec([string]$InstallDir) {
     foreach ($s in @('Performance', 'Performance'), @('Restore everyday', 'Restore'), @('Status', 'Status')) {
         [pscustomobject]@{ Name = "$($s[0]).lnk"; Target = (Join-Path $PSHOME 'pwsh.exe')
-            Arguments = "-NoProfile -File `"$InstallDir\winperf.ps1`" $($s[1]) -Pause" }
+            Arguments = "-NoProfile -File `"$InstallDir\PSPerformanceProfile.ps1`" $($s[1]) -Pause" }
     }
 }
 

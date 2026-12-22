@@ -7,7 +7,7 @@ Reversible, opt-in Windows AC performance plan for the one computer described in
 ```powershell
 pwsh -NoProfile -File .\tests\run-tests.ps1                       # all suites, in parallel, 1-2 min
 pwsh -NoProfile -File .\tests\run-tests.ps1 -Suite Faults,Unit    # selected suites
-pwsh -NoProfile -File .\winperf.ps1 Status                        # read-only, safe on any PC
+pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Status                        # read-only, safe on any PC
 pwsh -NoProfile -File .\build.ps1                                 # dist\PSPerformanceProfile-v1.zip (git-ignored)
 pwsh -NoProfile -File .\build.ps1 -IncludeLocal                   # personal ZIP with machine.json; never publish
 ```
@@ -22,7 +22,7 @@ Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/resul
 
 ## Architecture
 
-- `winperf.ps1`: the only entry point, for the CLI and shortcuts. It must stay parseable by Windows PowerShell 5.1 so that it can refuse it.
+- `PSPerformanceProfile.ps1`: the only entry point, for the CLI and shortcuts. It must stay parseable by Windows PowerShell 5.1 so that it can refuse it.
 - `lib/Core.psm1`: the state machine. It reaches power APIs, shortcuts, time and parking only through the provider, a hashtable of script blocks.
 - `lib/WindowsProvider.ps1` and `lib/Native.cs`: the real provider. `New-FakeProvider` in `tests/Common.ps1` is the fake. Both must expose the same keys; a test checks this.
 - `shell/performance.ps1`: optional profile function that calls the installed copy.

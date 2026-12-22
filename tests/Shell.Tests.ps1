@@ -5,7 +5,7 @@ param([string]$OutFile)
 $w = New-FakeWorld shell; $env:LOCALAPPDATA = $w.Dir; $home1 = Join-Path $w.Dir 'Programs\PSPerformanceProfile'
 Test 'a missing installation is a clear error' { $e = $null; try { performance status } catch { $e = $_ }; True ("$e" -match 'Utility not found') "$e" }
 [void][IO.Directory]::CreateDirectory($home1)
-[IO.File]::WriteAllText((Join-Path $home1 'winperf.ps1'), '"$args"; exit [int]$env:WPP_STUB_EXIT')
+[IO.File]::WriteAllText((Join-Path $home1 'PSPerformanceProfile.ps1'), '"$args"; exit [int]$env:WPP_STUB_EXIT')
 $env:WPP_STUB_EXIT = '0'
 Test 'every action maps to its CLI action, and the default is Status' {
     Equal 'Status' (performance)
@@ -17,7 +17,7 @@ Test 'exit codes survive, and -Json adds nothing to the output' {
     foreach ($c in 4, 6, 7) { $env:WPP_STUB_EXIT = "$c"; [void](performance on 3>&1 6>&1); Equal $c $LASTEXITCODE; Equal 'Performance -Json' ((performance on -Json *>&1) -join '|') }
 }
 Test 'the real CLI accepts what the function sends' {
-    foreach ($f in 'winperf.ps1', 'lib\Core.psm1', 'lib\WindowsProvider.ps1', 'lib\Native.cs') { $to = Join-Path $home1 $f; [void][IO.Directory]::CreateDirectory((Split-Path $to)); Copy-Item -LiteralPath (Join-Path $Root $f) -Destination $to -Force }
+    foreach ($f in 'PSPerformanceProfile.ps1', 'lib\Core.psm1', 'lib\WindowsProvider.ps1', 'lib\Native.cs') { $to = Join-Path $home1 $f; [void][IO.Directory]::CreateDirectory((Split-Path $to)); Copy-Item -LiteralPath (Join-Path $Root $f) -Destination $to -Force }
     $r = (performance status -Json) -join "`n" | ConvertFrom-Json; Equal 0 $LASTEXITCODE; Equal Status $r.action
     $r = (performance recover -Json -WhatIf -FallbackScheme $Balanced) -join "`n" | ConvertFrom-Json; Equal Recover $r.action; Equal True $r.whatIf
 }

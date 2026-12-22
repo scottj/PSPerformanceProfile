@@ -22,7 +22,7 @@ function global:performance {
     )
 
     $utility = Join-Path $env:LOCALAPPDATA `
-        'Programs\PSPerformanceProfile\winperf.ps1'
+        'Programs\PSPerformanceProfile\PSPerformanceProfile.ps1'
 
     if ($Action -eq 'help') {
         Write-Host ''

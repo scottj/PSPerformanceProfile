@@ -4,7 +4,7 @@ A reversible, opt-in AC power plan for one laptop that you describe in `machine.
 
 | Path | Content |
 |---|---|
-| `winperf.ps1` | The only entry point: CLI and shortcuts |
+| `PSPerformanceProfile.ps1` | The only entry point: CLI and shortcuts |
 | `install.ps1`, `uninstall.ps1` | Wrappers for the two actions |
 | `lib/Core.psm1` | State machine: preflight, journal, switch, rollback, recovery |
 | `lib/WindowsProvider.ps1`, `lib/Native.cs` | The only code that touches Windows |
