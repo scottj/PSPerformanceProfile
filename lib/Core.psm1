@@ -14,7 +14,7 @@ $script:ModeNames = @{ $script:Neutral = 'Neutral (Balanced)'; 'ded574b5-45a0-4f
 function New-WppContext {
     param([Parameter(Mandatory)][hashtable]$Provider, [Parameter(Mandatory)][string]$StateDir, [string]$InstallDir, [string]$ShortcutDir,
         [string]$SourceDir, [string]$MachineFile, [hashtable]$Target = @{ CPMINCORES = 100; CPMINCORES1 = 100; PERFEPP = 25; PERFEPP1 = 25 },
-        [string]$PlanName = 'Performance (WinPerfProfile)', [string]$MutexName = 'Global\WinPerfProfile', [int]$LockTimeoutMs = 3000,
+        [string]$PlanName = 'Performance (PSPerformanceProfile)', [string]$MutexName = 'Global\PSPerformanceProfile', [int]$LockTimeoutMs = 3000,
         [string]$SourceScheme, [string]$FallbackScheme, [switch]$AcceptConflict, [switch]$Refresh, [switch]$Load, [switch]$NoElevate, [switch]$WhatIf)
     @{ P = $Provider; StateDir = $StateDir; InstallDir = $InstallDir; ShortcutDir = $ShortcutDir; SourceDir = $SourceDir; MachineFile = $MachineFile; Target = $Target
         PlanName = $PlanName; MutexName = $MutexName; LockTimeoutMs = $LockTimeoutMs; SourceScheme = $SourceScheme; FallbackScheme = $FallbackScheme
@@ -268,7 +268,7 @@ function Write-WppRecoveryCard($Ctx, $Original, [string]$PlanGuid) {
     $name = (@(& $Ctx.P.GetSchemes) | Where-Object Guid -EQ $Original.activeScheme | Select-Object -First 1)
     $name = if ($name) { $name.Name } else { 'unnamed' }
     Write-WppAtomic (Get-WppPath $Ctx 'RECOVERY.txt') @"
-WINDOWS PERFORMANCE PROFILE - RECOVERY CARD
+PSPerformanceProfile - RECOVERY CARD
 Generated $([DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss')) from the live state of this computer.
 
 Everyday settings saved before switching
@@ -277,7 +277,7 @@ Everyday settings saved before switching
   Battery mode ...... $(Get-WppModeName $Original.dcMode)  $($Original.dcMode)  (never changed by this utility)
 Performance plan .... $PlanGuid
 
-First choice: Start menu > Windows Performance Profile > Restore everyday.
+First choice: Start menu > PSPerformanceProfile > Restore everyday.
 
 By hand, if that fails:
   1. Open a terminal and run:  powercfg /setactive $($Original.activeScheme)

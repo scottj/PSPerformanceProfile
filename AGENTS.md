@@ -8,7 +8,7 @@ Reversible, opt-in Windows AC performance plan for the one computer described in
 pwsh -NoProfile -File .\tests\run-tests.ps1                       # all suites, in parallel, 1-2 min
 pwsh -NoProfile -File .\tests\run-tests.ps1 -Suite Faults,Unit    # selected suites
 pwsh -NoProfile -File .\winperf.ps1 Status                        # read-only, safe on any PC
-pwsh -NoProfile -File .\build.ps1                                 # dist\WinPerfProfile-v1.zip (git-ignored)
+pwsh -NoProfile -File .\build.ps1                                 # dist\PSPerformanceProfile-v1.zip (git-ignored)
 pwsh -NoProfile -File .\build.ps1 -IncludeLocal                   # personal ZIP with machine.json; never publish
 ```
 

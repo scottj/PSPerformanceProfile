@@ -2,7 +2,7 @@ param([string]$OutFile)
 # The performance function, against a stub that echoes its arguments, then against the real CLI (read-only actions).
 . (Join-Path $PSScriptRoot 'Common.ps1')
 . (Join-Path $Root 'shell\performance.ps1')
-$w = New-FakeWorld shell; $env:LOCALAPPDATA = $w.Dir; $home1 = Join-Path $w.Dir 'Programs\WinPerfProfile'
+$w = New-FakeWorld shell; $env:LOCALAPPDATA = $w.Dir; $home1 = Join-Path $w.Dir 'Programs\PSPerformanceProfile'
 Test 'a missing installation is a clear error' { $e = $null; try { performance status } catch { $e = $_ }; True ("$e" -match 'Utility not found') "$e" }
 [void][IO.Directory]::CreateDirectory($home1)
 [IO.File]::WriteAllText((Join-Path $home1 'winperf.ps1'), '"$args"; exit [int]$env:WPP_STUB_EXIT')

@@ -85,7 +85,7 @@ function New-WppWindowsProvider {
             foreach ($s in Get-WppShortcutSpec $installDir) {
                 $link = $shell.CreateShortcut((Join-Path $dir $s.Name))
                 $link.TargetPath = $s.Target; $link.Arguments = $s.Arguments; $link.WorkingDirectory = $installDir
-                $link.Description = "Windows performance profile: $($s.Name -replace '\.lnk$')"; $link.Save()
+                $link.Description = "PSPerformanceProfile: $($s.Name -replace '\.lnk$')"; $link.Save()
             }
         }
         RemoveShortcuts  = {

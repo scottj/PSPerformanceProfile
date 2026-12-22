@@ -1,4 +1,4 @@
-# Windows performance profile: user guide
+# PSPerformanceProfile: user guide
 
 This utility adds one extra power plan that you switch on for local inference or gaming, and switch off afterwards. Nothing runs in the background and nothing switches by itself.
 
@@ -30,7 +30,7 @@ Installing leaves your everyday settings active. If the computer differs from th
 
 ## Daily use
 
-Start menu > **Windows Performance Profile**
+Start menu > **PSPerformanceProfile**
 
 | Shortcut | What it does |
 |---|---|
@@ -45,7 +45,7 @@ The profile survives a restart; Restore still works afterwards. On battery, the 
 After installing, add this line to your PowerShell 7 profile (`notepad $PROFILE`), with the folder where you keep the repo or the extracted ZIP. Install and Uninstall never edit your profile.
 
 ```powershell
-. "C:\path\to\WinPerfProfile\shell\performance.ps1"
+. "C:\path\to\PSPerformanceProfile\shell\performance.ps1"
 ```
 
 In a new terminal, `performance` shows status, `performance on` and `performance off` switch, and `performance help` lists the rest. It runs the installed copy, so rerun Install after updating. If `off` or `restore` reports a conflict, review the difference and add `-AcceptConflict` to overwrite it. `performance benchmark` checks core parking under load; it does not measure speed.
@@ -83,8 +83,8 @@ Actions: `Install`, `Status`, `Performance`, `Restore`, `Toggle`, `Verify`, `Rec
 
 ## If something goes wrong
 
-Run Status, then Recover. If neither works, follow `%LOCALAPPDATA%\WinPerfProfile\RECOVERY.txt`, which is written from your live settings before every switch. The same folder holds the write log (`events.jsonl`) and past sessions (`history`).
+Run Status, then Recover. If neither works, follow `%LOCALAPPDATA%\PSPerformanceProfile\RECOVERY.txt`, which is written from your live settings before every switch. The same folder holds the write log (`events.jsonl`) and past sessions (`history`).
 
 ## Uninstall
 
-`pwsh -NoProfile -File .\winperf.ps1 Uninstall` restores everyday settings if needed, then removes the managed plan, shortcuts and program files. Logs and the recovery card stay in `%LOCALAPPDATA%\WinPerfProfile`; delete that folder yourself if you do not want them.
+`pwsh -NoProfile -File .\winperf.ps1 Uninstall` restores everyday settings if needed, then removes the managed plan, shortcuts and program files. Logs and the recovery card stay in `%LOCALAPPDATA%\PSPerformanceProfile`; delete that folder yourself if you do not want them.

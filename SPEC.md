@@ -1,4 +1,4 @@
-# Specification: Windows performance profile utility
+# Specification: PSPerformanceProfile
 
 Version 1. This is the source of truth for what the utility is for and how it must behave. How to use it is in `docs/USER-GUIDE.md`, how to measure it in `docs/BENCHMARK.md`, and what has been validated so far in `docs/RESULTS.md`.
 

@@ -137,7 +137,7 @@ function Invoke-BenchSession {
 
     $arms = [ordered]@{}; foreach ($k in $script:Arms[$schedule.comparison].Keys) { $arms[$k] = $script:Arms[$schedule.comparison][$k] }; $ctx = @{}
     if ($schedule.comparison -eq 'isolation') { $arms.parked = $config['isolationParked']; if (-not $arms.parked) { throw 'config.json needs isolationParked for this comparison.' } }
-    foreach ($a in $arms.Keys) { if ($arms[$a]) { $ctx[$a] = & $NewContext (Join-Path $ResultDir "power-$a") $arms[$a] "WinPerfProfile bench $a (temporary)" } }
+    foreach ($a in $arms.Keys) { if ($arms[$a]) { $ctx[$a] = & $NewContext (Join-Path $ResultDir "power-$a") $arms[$a] "PSPerformanceProfile bench $a (temporary)" } }
     $provider = @($ctx.Values)[0].P; $before = Get-PowerFingerprint $provider
     $call = { param($action, $arm) $c = $ctx[$arm]; $c.Warnings.Clear(); [void]$c.Remove('HostInfo'); $x = Invoke-WppAction -Action $action -Ctx $c; if ($x.exitCode) { throw "$action ($arm): $($x.message)" }; $x }
     $state = @{ arm = $null; stop = $null }

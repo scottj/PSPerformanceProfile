@@ -62,7 +62,7 @@ Test 'externally modified plan is neither used nor deleted without agreement' {
     [void](Expect (Invoke-Fake $w Performance) 4); [void](Expect (Invoke-Fake $w Uninstall) 4); Assert-Everyday $w 2; [void](Expect (Invoke-Fake $w Uninstall @{ AcceptConflict = $true }) 0); Assert-Everyday $w 1
 }
 Test 'duplicate display names are never mistaken for ours' {
-    $w = New-FakeWorld; $d = [guid]::NewGuid().ToString(); Edit-World $w { param($s) $s.schemes[$d] = @{ name = 'Performance (WinPerfProfile)'; idx = $s.schemes[$Balanced].idx } }
+    $w = New-FakeWorld; $d = [guid]::NewGuid().ToString(); Edit-World $w { param($s) $s.schemes[$d] = @{ name = 'Performance (PSPerformanceProfile)'; idx = $s.schemes[$Balanced].idx } }
     [void](Invoke-Fake $w Install); [void](Expect (Invoke-Fake $w Uninstall) 0); True (Get-World $w).schemes.ContainsKey($d) 'foreign plan kept'
 }
 Test 'unknown reads stop activation' { foreach ($k in 'active', 'ac', 'dc') { $w = Ready; Edit-World $w { param($s) $s.faults["read-$k"] = 1 }; [void](Expect (Invoke-Fake $w Performance) 1); $n = Get-World $w; Equal $Best $n.ac } }

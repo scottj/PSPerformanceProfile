@@ -22,11 +22,11 @@ function global:performance {
     )
 
     $utility = Join-Path $env:LOCALAPPDATA `
-        'Programs\WinPerfProfile\winperf.ps1'
+        'Programs\PSPerformanceProfile\winperf.ps1'
 
     if ($Action -eq 'help') {
         Write-Host ''
-        Write-Host 'Windows Performance Profile' -ForegroundColor Cyan
+        Write-Host 'PSPerformanceProfile' -ForegroundColor Cyan
         Write-Host ''
         Write-Host '  performance            Show current status'
         Write-Host '  performance status     Show current status'
@@ -123,7 +123,7 @@ function global:performance {
                 Write-Host 'Restoration incomplete.' -ForegroundColor Red
                 Write-Host 'Run: performance recover' `
                     -ForegroundColor Yellow
-                Write-Host "Recovery card: $env:LOCALAPPDATA\WinPerfProfile\RECOVERY.txt"
+                Write-Host "Recovery card: $env:LOCALAPPDATA\PSPerformanceProfile\RECOVERY.txt"
             }
             default {
                 Write-Warning "Performance utility returned exit code $code."

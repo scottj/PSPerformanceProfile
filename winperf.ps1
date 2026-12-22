@@ -1,4 +1,4 @@
-# Windows performance profile: single entry point for the CLI and all shortcuts.
+# PSPerformanceProfile: single entry point for the CLI and all shortcuts.
 param(
     [Parameter(Position = 0)][ValidateSet('Install', 'Status', 'Performance', 'Restore', 'Toggle', 'Verify', 'Recover', 'Uninstall')][string]$Action = 'Status',
     [switch]$Json, [switch]$WhatIf, [switch]$Pause, [string]$SourceScheme, [string]$FallbackScheme,
@@ -37,8 +37,8 @@ try {
     Import-Module (Join-Path $PSScriptRoot 'lib\Core.psm1') -Force
     $local = [Environment]::GetFolderPath('LocalApplicationData')
     $options = @{
-        Provider = New-WppWindowsProvider; StateDir = Join-Path $local 'WinPerfProfile'; InstallDir = Join-Path $local 'Programs\WinPerfProfile'
-        ShortcutDir = Join-Path ([Environment]::GetFolderPath('Programs')) 'Windows Performance Profile'; SourceDir = $PSScriptRoot; MachineFile = Join-Path $PSScriptRoot 'machine.json'
+        Provider = New-WppWindowsProvider; StateDir = Join-Path $local 'PSPerformanceProfile'; InstallDir = Join-Path $local 'Programs\PSPerformanceProfile'
+        ShortcutDir = Join-Path ([Environment]::GetFolderPath('Programs')) 'PSPerformanceProfile'; SourceDir = $PSScriptRoot; MachineFile = Join-Path $PSScriptRoot 'machine.json'
         SourceScheme = $SourceScheme; FallbackScheme = $FallbackScheme; AcceptConflict = $AcceptConflict; Refresh = $Refresh; Load = $Load; NoElevate = $NoElevate; WhatIf = $WhatIf
     }
     $result = Invoke-WppAction -Action $Action -Ctx (New-WppContext @options)
