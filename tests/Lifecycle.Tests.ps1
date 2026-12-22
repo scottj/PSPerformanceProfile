@@ -23,10 +23,10 @@ Test 'ten cycles with double-clicks keep one snapshot; uninstall twice leaves no
 Test 'uninstall while active restores first' {
     $w = New-FakeWorld; [void](Invoke-Fake $w Install); [void](Expect (Invoke-Fake $w Performance) 0); [void](Expect (Invoke-Fake $w Uninstall) 0); Assert-Everyday $w 1
 }
-Test 'toggle enters and leaves, and refuses drift' {
+Test 'toggle enters and leaves, whatever the everyday mode is' {
     $w = New-FakeWorld; [void](Expect (Invoke-Fake $w Toggle) 7); [void](Invoke-Fake $w Install)
     [void](Expect (Invoke-Fake $w Toggle) 0); Equal $Neutral (Get-World $w).ac; [void](Expect (Invoke-Fake $w Toggle) 0); Assert-Everyday $w
-    Edit-World $w { param($s) $s.ac = $Neutral }; [void](Expect (Invoke-Fake $w Toggle) 4)
+    Edit-World $w { param($s) $s.ac = $Quiet }; Equal everyday (Invoke-Fake $w Status).data.state; [void](Expect (Invoke-Fake $w Toggle) 0); [void](Expect (Invoke-Fake $w Toggle) 0); Equal $Quiet (Get-World $w).ac
 }
 Test 'zero GUID everyday mode is a value, and restores to zero' {
     $w = New-FakeWorld; Edit-World $w { param($s) $s.ac = $Neutral }

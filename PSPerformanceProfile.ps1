@@ -51,13 +51,6 @@ try {
         SourceScheme = $SourceScheme; FallbackScheme = $FallbackScheme; AcceptConflict = $AcceptConflict; Refresh = $Refresh; Load = $Load; NoElevate = $NoElevate; WhatIf = $WhatIf
     }
     $result = Invoke-WppAction -Action $Action -Ctx (New-WppContext @options)
-    if ($Pause -and -not $Json -and $Action -eq 'Restore' -and $result.exitCode -eq 4 -and $result.data -is [hashtable] -and $result.data['canAccept']) {
-        Show-Result $result
-        if ((Read-Host "`nType RESTORE to put the saved everyday settings back anyway") -ceq 'RESTORE') {
-            $options.AcceptConflict = $true
-            $result = Invoke-WppAction -Action $Action -Ctx (New-WppContext @options)
-        }
-    }
     if ($Action -eq 'Install' -and $result.exitCode -eq 0 -and $modules -notin @($env:PSModulePath -split ';' | ForEach-Object { $_.TrimEnd('\') })) {
         $result.warnings += "PowerShell does not search $modules for modules, so the performance command will not load by itself."
     }

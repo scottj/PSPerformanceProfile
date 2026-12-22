@@ -2,7 +2,7 @@ param([string]$OutFile, [ValidateSet('killBefore', 'kill', 'race')][string]$Part
 . (Join-Path $PSScriptRoot 'Common.ps1')
 # Children are really killed, before and after every write, in batches of three to keep the machine responsive.
 $cases = @(foreach ($edge in @($Part | Where-Object { $_ -ne 'race' })) {
-    foreach ($a in @('Install', 6), @('Performance', 2), @('Restore', 2), @('Uninstall', 1)) { foreach ($n in 1..$a[1]) { [pscustomobject]@{ Action = $a[0]; N = $n; Edge = $edge; W = $null; P = $null } } }
+    foreach ($a in @('Install', 6), @('Performance', 2), @('Restore', 2), @('PerformanceAfterDrift', 3), @('Uninstall', 1)) { foreach ($n in 1..$a[1]) { [pscustomobject]@{ Action = $a[0]; N = $n; Edge = $edge; W = $null; P = $null } } }
 })
 for ($i = 0; $i -lt $cases.Count; $i += 3) {
     $batch = $cases[$i..([Math]::Min($i + 2, $cases.Count - 1))]
@@ -10,8 +10,9 @@ for ($i = 0; $i -lt $cases.Count; $i += 3) {
         $c.W = New-FakeWorld crash
         if ($c.Action -ne 'Install') { [void](Expect (Invoke-Fake $c.W Install) 0) }
         if ($c.Action -eq 'Restore') { [void](Expect (Invoke-Fake $c.W Performance) 0) }
+        if ($c.Action -eq 'PerformanceAfterDrift') { [void](Expect (Invoke-Fake $c.W Performance) 0); Edit-World $c.W { param($s) $s.active = $Balanced } }
         Edit-World $c.W { param($s) $s[$c.Edge] = $s.writes + $c.N }
-        $c.P = Start-FakeChild $c.W $c.Action
+        $c.P = Start-FakeChild $c.W ($c.Action -replace 'AfterDrift')
     }
     foreach ($c in $batch) {
         [void]$c.P.StandardOutput.ReadToEnd(); $c.P.WaitForExit()

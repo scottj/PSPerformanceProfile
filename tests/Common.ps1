@@ -3,7 +3,7 @@ Set-StrictMode -Version 3
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot
 Import-Module (Join-Path $Root 'lib\Core.psm1') -Force
-$Balanced = '381b4222-f694-41f0-9685-ff5bb260df2e'; $Best = 'ded574b5-45a0-4f42-8737-46345c09c238'; $Neutral = '00000000-0000-0000-0000-000000000000'
+$Balanced = '381b4222-f694-41f0-9685-ff5bb260df2e'; $Best = 'ded574b5-45a0-4f42-8737-46345c09c238'; $Neutral = '00000000-0000-0000-0000-000000000000'; $Quiet = '961cc777-2547-4f9d-8174-7d86181b8a7a'
 $Sub = '54533251-82be-4824-96c1-47b60b740d00'
 $global:FakeClock = 0L
 $TestNumber = 0

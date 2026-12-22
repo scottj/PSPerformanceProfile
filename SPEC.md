@@ -75,9 +75,9 @@ It follows that these four values must be tracked separately: active plan, confi
 | Configure | Describe this computer in `machine.json`, as in section 4. |
 | Install | Check the computer, functions and permissions. Duplicate the plan, set the four values, verify, add shortcuts. Leave everyday settings active. Safe to repeat. With `-Refresh`, rebuild the plan from its source. |
 | Status | Read-only. Show power source, active and owned plans, both configured modes, effective mode, the four values, plan health and whether Restore is available. Must work without elevation. |
-| Performance | AC power only. Save the current state, activate the managed plan and Neutral mode, verify. Repeating it must not replace the saved state. |
-| Restore | Return to the saved plan and AC mode, and verify. Must work on battery. Safe to repeat. |
-| Toggle | Enter from a recognized everyday state, or restore from verified performance. Refuse anything ambiguous. |
+| Performance | AC power only. Save the current state, activate the managed plan and Neutral mode, verify. Repeating it while active must not replace the saved state. After drift, finish the old session as Restore does, then switch on again from the result. |
+| Restore | Undo the plan and AC mode this utility set, returning to the saved ones, and verify. Keep newer choices made elsewhere, as in section 7. Must work on battery. Safe to repeat. |
+| Toggle | Switch off if the managed plan is active, otherwise switch on. |
 | Verify | Measure core parking. Report policy and parking results separately. |
 | Recover | Show an unfinished transaction and the live state, then finish or undo it. |
 | Uninstall | Restore first if active. Remove only the owned, inactive, unmodified plan, plus shortcuts and program files. Keep logs and recovery information. |
@@ -116,8 +116,11 @@ These are stable; automation may depend on them.
 ## 7. Recovery and conflicts
 
 - Recovery must depend on state, not on which step was reached. Each live value should be either the saved one or the one this utility wrote.
-- Any other value is a change by the user or other software, such as a vendor control utility. Show the difference and require `-AcceptConflict`. Never fight another controller in a loop.
-- A pending transaction must be reported and must block new changes until resolved.
+- Any other value is a newer choice by the user or other software, such as a vendor control utility. This is drift. **Drift must not block a requested action:** Performance, Restore, Toggle, Status and Uninstall must complete and report what had changed.
+- Restore must undo only values this utility wrote and keep newer choices. With `-AcceptConflict` it puts the saved values back regardless. A leftover Neutral mode counts as this utility's own, because the two cannot be told apart.
+- Only a requested action may respond to drift. Never fight another controller in a loop. If settings change during a switch itself, roll back and report it.
+- When Performance is switched on again after drift, the newer choices become the saved everyday settings.
+- An interrupted transaction must be reported and must block new changes until resolved.
 - If the saved plan no longer exists, offer existing plans. Use one only when the user chooses it with `-FallbackScheme`.
 - Damaged records must block changes. After an explicit fallback they are set aside, not deleted.
 - Records from another computer or user must be refused.

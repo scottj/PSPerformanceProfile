@@ -232,7 +232,8 @@ function Get-WppProfileState($Manifest, $Journal, $Live) {
         return 'drift'
     }
     if (-not $Manifest) { return 'not-installed' }
-    if ($Live.activeScheme -eq $Manifest.sourceGuid -and $Live.acMode -eq $Manifest.baseline.acMode) { return 'everyday' }
+    # Without a saved session, any plan that is not ours is the user's own choice, whatever its mode.
+    if ($Live.activeScheme -and $Live.activeScheme -ne $Manifest.planGuid) { return 'everyday' }
     'unrecognized'
 }
 function Get-WppStateDiff($Journal, $Live) {
@@ -451,13 +452,14 @@ function Invoke-WppPerformance($Ctx) {
     $journal = Read-WppJournal $Ctx; $manifest = Read-WppManifest $Ctx
     $live = Get-WppLive $Ctx
     if ($journal) {
-        if ((Get-WppProfileState $manifest $journal $live) -eq 'performance') { return @{ message = 'Performance is already active. The saved everyday settings were kept.'; live = $live } }
-        Stop-Wpp Conflict "A saved session is not in the expected state ($($journal.operation), $($journal.phase)). Use Restore or Recover first; nothing was changed." @{ saved = $journal.original; live = $live; differences = @(Get-WppStateDiff $journal $live) }
+        $state = Get-WppProfileState $manifest $journal $live
+        if ($state -eq 'performance') { return @{ message = 'Performance is already active. The saved everyday settings were kept.'; live = $live } }
+        if ($state -ne 'drift') { Stop-Wpp Conflict "An earlier change was interrupted ($($journal.operation), $($journal.phase)). Use Restore or Recover first; nothing was changed." @{ saved = $journal.original; live = $live; differences = @(Get-WppStateDiff $journal $live) } }
     }
     if (-not $manifest) { Stop-Wpp Precondition 'The profile is not installed. Run Install first.' }
     if ($live.powerSource -ne 'AC') { Stop-Wpp Precondition $(if ($live.powerSource -eq 'DC') { 'The computer is on battery. Plug in and try again; nothing was changed.' } else { 'Windows cannot tell whether the computer is plugged in; nothing was changed.' }) }
     Assert-WppReadable $live
-    if ($live.activeScheme -eq $manifest.planGuid) { Stop-Wpp Conflict 'The managed plan is active but no everyday settings were saved. Run Recover -FallbackScheme <plan GUID> -AcceptConflict to choose a plan.' @(& $Ctx.P.GetSchemes) }
+    if (-not $journal -and $live.activeScheme -eq $manifest.planGuid) { Stop-Wpp Conflict 'The managed plan is active but no everyday settings were saved. Run Recover -FallbackScheme <plan GUID> -AcceptConflict to choose a plan.' @(& $Ctx.P.GetSchemes) }
     $health = Get-WppHealth $Ctx $manifest
     if ($health.state -in 'missing', 'modified', 'stale-battery-settings', 'source-missing') { Stop-Wpp Conflict "The managed plan cannot be used ($($health.state)). Run Install -Refresh to rebuild it from the current plan; nothing was changed." $health }
     if ($health.staleSource) { $Ctx.Warnings.Add('Plugged-in settings of the everyday plan changed since installation. Install -Refresh copies them.') }
@@ -465,6 +467,14 @@ function Invoke-WppPerformance($Ctx) {
     if ($access -in 1260, 1640) { Stop-Wpp Denied "Cannot switch power plans: $(Get-WppCodeText $access). Nothing was changed." }
     if ($Ctx.WhatIf) { return @{ message = "Would activate $($manifest.planGuid) and set the plugged-in mode to Neutral."; live = $live } }
 
+    if ($journal) {
+        # Drift: something else changed the settings after the last switch. Finish that session first, which keeps
+        # newer choices, then switch on from the result so those choices become the saved everyday settings.
+        $Ctx.Warnings.Add('Something else had changed the power settings since Performance was switched on. It was switched on again.')
+        [void](Invoke-WppRestore $Ctx)
+        $live = Get-WppLive $Ctx; Assert-WppReadable $live
+        if ($live.powerSource -ne 'AC') { Stop-Wpp Precondition 'The computer was unplugged before Performance could be switched on again. Everyday settings are active.' }
+    }
     $journal = New-WppJournal $Ctx 'performance' $live $manifest.planGuid ([ordered]@{ activeScheme = $manifest.planGuid; acMode = $script:Neutral })
     $journal.originalIndices = & $Ctx.P.ReadIndices $live.activeScheme
     Write-WppRecoveryCard $Ctx $live $manifest.planGuid
@@ -499,7 +509,7 @@ function Invoke-WppPerformance($Ctx) {
             Stop-Wpp $(if ($cause) { Get-WppErrorKind $cause } else { 'Error' }) "$why Everyday settings were put back and verified."
         }
     }
-    @{ message = 'Performance is on. Use Restore everyday when finished.'; live = Get-WppLive $Ctx; saved = $live }
+    @{ message = 'Performance is on. To switch it off: performance off'; live = Get-WppLive $Ctx; saved = $live }
 }
 
 function Undo-WppSwitch($Ctx, $Journal) {
@@ -525,7 +535,14 @@ function Invoke-WppRestore($Ctx) {
     }
     if ($journal.operation -ne 'performance') { Stop-Wpp Conflict "An unfinished $($journal.operation) must be resolved with Recover." }
     $live = Get-WppLive $Ctx; $o = $journal.original
-    $target = $o.activeScheme
+    foreach ($k in 'activeScheme', 'acMode', 'dcMode') { if ($null -eq $live[$k]) { Stop-Wpp Error "Windows did not return $k. Nothing was changed." $live } }
+    # Undo only what this utility set. A different value is a newer choice by the user or other software, and is
+    # kept, unless -AcceptConflict asks for the saved settings regardless.
+    $target = if ($Ctx.Accept -or $live.activeScheme -eq $journal.owned.planGuid) { $o.activeScheme } else { $live.activeScheme }
+    $mode = if ($Ctx.Accept -or $live.acMode -eq $journal.intended.acMode) { $o.acMode } else { $live.acMode }
+    $kept = @(
+        if ($target -ne $o.activeScheme) { "active plan $target (before Performance: $($o.activeScheme))" }
+        if ($mode -ne $o.acMode) { "plugged-in mode $(Get-WppModeName $mode) (before Performance: $(Get-WppModeName $o.acMode))" })
     if (-not (Test-WppScheme $Ctx $target)) {
         $target = ConvertTo-WppGuid $Ctx.FallbackScheme
         if (-not $target -or $target -eq $journal.owned.planGuid -or -not (Test-WppScheme $Ctx $target)) {
@@ -533,15 +550,14 @@ function Invoke-WppRestore($Ctx) {
         }
         $Ctx.Warnings.Add("The saved plan is gone; your chosen fallback $target is used.")
     }
-    $diff = @(Get-WppStateDiff $journal $live)
-    if ($diff -and -not $Ctx.Accept) { Stop-Wpp Conflict 'Another program or person changed power settings after the switch. Add -AcceptConflict to restore the saved settings anyway; nothing was changed.' @{ canAccept = $true; saved = $o; live = $live; differences = $diff } }
-    if ($Ctx.WhatIf) { return @{ message = "Would activate $target and set the plugged-in mode to $(Get-WppModeName $o.acMode)."; saved = $o; live = $live } }
+    if ($kept) { $Ctx.Warnings.Add("Changed by something else and kept: $($kept -join '; ').") }
+    if ($Ctx.WhatIf) { return @{ message = "Would leave $target active with plugged-in mode $(Get-WppModeName $mode)."; saved = $o; live = $live; kept = $kept } }
 
     Save-WppJournal $Ctx $journal 'restoring'
     $failed = @()
     if ($live.activeScheme -ne $target) { try { Set-WppScheme $Ctx $target } catch { $failed += $_ } }
-    try { if ((Read-WppValue (& $Ctx.P.GetAcMode)) -ne $o.acMode) { Set-WppAcMode $Ctx $o.acMode } } catch { $failed += $_ }
-    $problems = @(Wait-WppState $Ctx { Get-WppEverydayProblems $Ctx $target $o.acMode })
+    try { if ((Read-WppValue (& $Ctx.P.GetAcMode)) -ne $mode) { Set-WppAcMode $Ctx $mode } } catch { $failed += $_ }
+    $problems = @(Wait-WppState $Ctx { Get-WppEverydayProblems $Ctx $target $mode })
     if ($failed -or $problems) {
         $kind = if ($failed | Where-Object { (Get-WppErrorKind $_) -eq 'Denied' }) { 'Denied' } else { 'VerifyFailed' }
         Stop-Wpp $kind "Restore is not verified: $((@($failed | ForEach-Object { $_.Exception.Message }) + $problems) -join '; '). The saved settings were kept; try again or follow RECOVERY.txt in $($Ctx.StateDir)." @{ saved = $o; live = Get-WppLive $Ctx }
@@ -554,7 +570,7 @@ function Invoke-WppRestore($Ctx) {
         if ($changed) { $Ctx.Warnings.Add("$($changed.Count) value(s) of the everyday plan were changed by something else while Performance was active: $(($changed | ForEach-Object { "$($_.setting) $($_.supply) $($_.expected)->$($_.actual)" }) -join ', ')") }
     }
     Close-WppJournal $Ctx $journal 'restored'
-    @{ message = 'Everyday settings are restored and verified.'; live = $now; saved = $o }
+    @{ message = $(if ($kept) { 'Performance is off and verified. Newer settings chosen elsewhere were kept.' } else { 'Everyday settings are restored and verified.' }); live = $now; saved = $o; kept = $kept }
 }
 
 function Invoke-WppToggle($Ctx) {
@@ -562,6 +578,7 @@ function Invoke-WppToggle($Ctx) {
     switch (Get-WppProfileState $manifest $journal $live) {
         'performance' { return Invoke-WppRestore $Ctx }
         'everyday' { return Invoke-WppPerformance $Ctx }
+        'drift' { if ($live.activeScheme -eq $journal.owned.planGuid) { return Invoke-WppRestore $Ctx }; return Invoke-WppPerformance $Ctx }
         'not-installed' { Stop-Wpp Precondition 'The profile is not installed. Run Install first.' }
         default { Stop-Wpp Conflict "Toggle needs a recognized state, found '$_'. Use Status, then Restore or Performance explicitly." $live }
     }
@@ -649,8 +666,10 @@ function Invoke-WppStatus($Ctx) {
     $diff = @(if ($journal) { Get-WppStateDiff $journal $live })
     $restore = [bool]($journal -and $journal.operation -eq 'performance' -and (Test-WppScheme $Ctx $journal.original.activeScheme))
     if ($problem) { $Ctx.Warnings.Add($problem) }
-    if ($state -in 'drift', 'pending-recovery') { $Ctx.Warnings.Add("State needs attention ($state). Use Restore everyday, or Recover for details.") }
-    @{ message = "Profile state: $state"; state = $state; live = $live; ownedPlan = $(if ($manifest) { $manifest.planGuid } else { $null })
+    if ($state -eq 'pending-recovery') { $Ctx.Warnings.Add('An earlier change was interrupted. Use performance off, or performance recover for details.') }
+    if ($state -eq 'drift') { $Ctx.Warnings.Add('Use performance on to switch it on again, or performance off to finish switching off. Both work from here.') }
+    $explain = if ($state -ne 'drift') { '' } elseif ($live.activeScheme -eq $journal.owned.planGuid) { ' (Performance is on, but something else changed part of it)' } else { ' (something else switched Performance off)' }
+    @{ message = "Profile state: $state$explain"; state = $state; live = $live; ownedPlan = $(if ($manifest) { $manifest.planGuid } else { $null })
         modes = [ordered]@{ pluggedIn = Get-WppModeName $live.acMode; battery = Get-WppModeName $live.dcMode; effective = Get-WppModeName $live.effectiveOverlay }
         activePolicyAc = $(if ($live.activeScheme) { Get-WppPolicy (& $Ctx.P.ReadIndices $live.activeScheme) } else { $null })
         ownedPolicyAc = $(if ($manifest -and $health.state -ne 'missing') { Get-WppPolicy (& $Ctx.P.ReadIndices $manifest.planGuid) } else { $null })

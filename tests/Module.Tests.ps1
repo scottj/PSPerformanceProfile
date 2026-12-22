@@ -13,15 +13,19 @@ Test 'a missing script is a clear error' { $e = $null; try { performance status 
 $env:WPP_STUB_EXIT = '0'
 Test 'every action maps to its CLI action, and the default is Status' {
     Equal 'Status' (performance)
-    $map = [ordered]@{ status = 'Status'; on = 'Performance'; off = 'Restore'; restore = 'Restore'; recover = 'Recover'; toggle = 'Toggle'; verify = 'Verify'; benchmark = 'Verify -Load'; configure = 'Configure'; install = 'Install'; uninstall = 'Uninstall' }
+    $map = [ordered]@{ status = 'Status'; on = 'Performance'; off = 'Restore'; restore = 'Restore'; recover = 'Recover'; toggle = 'Toggle'; verify = 'Verify'; configure = 'Configure'; install = 'Install'; uninstall = 'Uninstall' }
     foreach ($k in $map.Keys) { Equal $map[$k] (performance $k) $k }
 }
 Test 'options pass through' {
     Equal "Recover -Json -WhatIf -AcceptConflict -FallbackScheme $Balanced" (performance recover -Json -WhatIf -AcceptConflict -FallbackScheme $Balanced)
+    Equal 'Verify -Load' (performance verify -Load)
     Equal "Install -SourceScheme $Balanced -Refresh" (performance install -SourceScheme $Balanced -Refresh)
 }
 Test 'exit codes survive, and -Json adds nothing to the output' {
     foreach ($c in 4, 6, 7) { $env:WPP_STUB_EXIT = "$c"; [void](performance on 3>&1 6>&1); Equal $c $LASTEXITCODE; Equal 'Performance -Json' ((performance on -Json *>&1) -join '|') }
+}
+Test 'the conflict hint does not send the user in circles' {
+    $env:WPP_STUB_EXIT = '4'; $t = (performance off *>&1) -join '|'; True ($t -match 'unless you add the option') $t; True ($t -notmatch 'performance (restore|recover)') $t
 }
 Remove-Module PSPerformanceProfile
 Test 'an installed module loads by itself in a new terminal, without a profile, and uninstalls completely' {

@@ -58,7 +58,7 @@ Test results go to `tests\results`. For sample output of every action and of a s
 - **State** is in `%LOCALAPPDATA%\PSPerformanceProfile`, writable only by you, SYSTEM and Administrators. The journal is written before the first system change and removed only after a verified restore.
 - **Ownership** is a GUID generated and journaled before the plan exists. Display names are never used.
 - **Elevation**, if Windows demands it for creating or deleting the plan, runs only `cmd.exe` and `powercfg.exe` from System32 with validated GUIDs and integers. This utility's own scripts are never elevated.
-- **Recovery is by state, not by step.** Each live value must be the saved one or the one this utility wrote. Anything else is another controller's change and needs `-AcceptConflict`.
+- **Recovery is by state, not by step.** Switching off undoes only the values this utility wrote. Anything else is a newer choice by you or other software, and is kept and reported. `-AcceptConflict` puts the saved values back anyway.
 - **The effective mode** is read with `PowerGetEffectiveOverlayScheme`, which Windows exports but Microsoft does not document. If it disappears, Install refuses.
 
 ## Contributing and license

@@ -32,10 +32,11 @@ Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/resul
 ## Rules the code depends on
 
 - Write the journal before the first system change; close it only after a verified restore or rollback.
-- Recovery goes by state: each live value must be the saved one or the one we wrote. Anything else is another controller's change (often a vendor control utility) and needs `-AcceptConflict`.
+- Recovery goes by state: each live value should be the saved one or the one we wrote. Anything else is a newer choice by the user or other software. Restore undoes only what we wrote and keeps the rest; `-AcceptConflict` puts the saved values back regardless.
+- Drift must not block a request: `on`, `off` and toggle complete and report what had changed. Interrupted transactions, damaged records and a missing saved plan still stop.
 - Performance changes both the plan and the AC mode. Do not drop the Neutral mode switch as redundant: another mode can override the plan's parking values (`SPEC.md`, section 3).
 - Never write DC settings or the DC mode, and never modify a plan we do not own. Ownership is the journaled GUID, never the display name.
-- Restore from the captured snapshot. The baseline in `machine.json` is for detecting drift at install only.
+- Restore from the captured snapshot. The baseline in `machine.json` is for detecting differences at install only.
 - The zero GUID is a valid mode (Neutral). A failed read is `$null`, meaning unknown. A null return code is an error.
 - Send system writes through `Invoke-WppWrite`, which logs before, after and code. Raise expected failures with `Stop-Wpp <kind>`; the kinds map to the documented exit codes, which are stable.
 - Only System32 binaries run elevated, with validated GUIDs and integers. Never elevate this repo's scripts.

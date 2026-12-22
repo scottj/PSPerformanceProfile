@@ -36,16 +36,44 @@ Test 'unplug during switch rolls back' {
 Test 'another controller during the switch is not fought' {
     $w = Ready; Edit-World $w { param($s) $s.at["$($s.writes + 2)"] = @{ ac = '961cc777-2547-4f9d-8174-7d86181b8a7a' } }
     [void](Expect (Invoke-Fake $w Performance) 6); $s = Get-World $w; Equal '961cc777-2547-4f9d-8174-7d86181b8a7a' $s.ac 'external value kept'; Equal $Balanced $s.active
-    [void](Expect (Invoke-Fake $w Recover) 4); [void](Expect (Invoke-Fake $w Recover @{ AcceptConflict = $true }) 0); Assert-Everyday $w
+    [void](Expect (Invoke-Fake $w Performance) 4); [void](Expect (Invoke-Fake $w Recover) 0); Equal $Quiet (Get-World $w).ac 'still kept'; Equal everyday (Invoke-Fake $w Status).data.state
 }
-Test 'drift after activation is shown; restore needs explicit agreement' {
-    $w = Ready; [void](Invoke-Fake $w Performance); Edit-World $w { param($s) $s.ac = '961cc777-2547-4f9d-8174-7d86181b8a7a' }
-    Equal drift (Invoke-Fake $w Status).data.state; [void](Expect (Invoke-Fake $w Performance) 4); $r = Expect (Invoke-Fake $w Restore) 4; True $r.data.canAccept 'offers acceptance'
-    [void](Expect (Invoke-Fake $w Restore @{ AcceptConflict = $true }) 0); Assert-Everyday $w
+# What a vendor control utility or the user may leave behind after Performance was switched on.
+$drifts = @(
+    @{ Name = 'switched back to everyday'; Change = { param($s) $s.active = $Balanced; $s.ac = $Best }; Ac = $Best }
+    @{ Name = 'plan switched back, neutral mode left over'; Change = { param($s) $s.active = $Balanced }; Ac = $Best }
+    @{ Name = 'another mode chosen, plan switched back'; Change = { param($s) $s.active = $Balanced; $s.ac = $Quiet }; Ac = $Quiet }
+    @{ Name = 'only the mode changed'; Change = { param($s) $s.ac = $Quiet }; Ac = $Quiet })
+foreach ($d in $drifts) {
+    Test "drift, $($d.Name): off completes and keeps newer choices" {
+        $w = Ready; [void](Invoke-Fake $w Performance); Edit-World $w $d.Change; Equal drift (Invoke-Fake $w Status).data.state
+        $r = Expect (Invoke-Fake $w Restore) 0; $s = Get-World $w; Equal $Balanced $s.active; Equal $d.Ac $s.ac; Equal $Best $s.dc
+        Equal ($d.Ac -ne $Best) ([bool]($r.warnings -match 'kept')) 'reported'; Equal everyday (Invoke-Fake $w Status).data.state
+    }
+    Test "drift, $($d.Name): on completes, and off then returns to the newer choice" {
+        $w = Ready; [void](Invoke-Fake $w Performance); Edit-World $w $d.Change
+        $r = Expect (Invoke-Fake $w Performance) 0; True ($r.warnings -match 'switched on again') 'reported'; Equal performance (Invoke-Fake $w Status).data.state
+        [void](Expect (Invoke-Fake $w Restore) 0); $s = Get-World $w; Equal $Balanced $s.active; Equal $d.Ac $s.ac
+    }
+}
+Test 'drift: battery refuses on without writes, WhatIf writes nothing, toggle and uninstall complete' {
+    $w = Ready; [void](Invoke-Fake $w Performance); Edit-World $w { param($s) $s.active = $Balanced; $s.ac = $Quiet; $s.power = 'DC' }; $n = (Get-World $w).writes
+    [void](Expect (Invoke-Fake $w Performance) 7); Edit-World $w { param($s) $s.power = 'AC' }; foreach ($a in 'Performance', 'Restore', 'Toggle') { [void](Expect (Invoke-Fake $w $a @{ WhatIf = $true }) 0) }
+    Equal $n (Get-World $w).writes 'writes'; Equal drift (Invoke-Fake $w Status).data.state
+    [void](Expect (Invoke-Fake $w Toggle) 0); Equal performance (Invoke-Fake $w Status).data.state
+    Edit-World $w { param($s) $s.ac = $Best }; [void](Expect (Invoke-Fake $w Toggle) 0); Equal everyday (Invoke-Fake $w Status).data.state
+    [void](Expect (Invoke-Fake $w Performance) 0); Edit-World $w { param($s) $s.active = $Balanced; $s.ac = $Quiet }; [void](Expect (Invoke-Fake $w Uninstall) 0); $s = Get-World $w; Equal 1 $s.schemes.Count; Equal $Quiet $s.ac
+}
+Test 'drift: another plan is kept, or replaced by the saved one with -AcceptConflict' {
+    $other = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
+    foreach ($accept in $false, $true) {
+        $w = Ready; [void](Invoke-Fake $w Performance); Edit-World $w { param($s) $s.schemes[$other] = @{ name = 'High'; idx = $s.schemes[$Balanced].idx }; $s.active = $other; $s.ac = $Quiet }
+        [void](Expect (Invoke-Fake $w Restore @{ AcceptConflict = $accept }) 0); $s = Get-World $w; Equal $(if ($accept) { $Balanced } else { $other }) $s.active; Equal $(if ($accept) { $Best } else { $Quiet }) $s.ac
+    }
 }
 Test 'battery mode is never written, even when it changed' {
-    $w = Ready; [void](Invoke-Fake $w Performance); Edit-World $w { param($s) $s.dc = $Neutral }; [void](Expect (Invoke-Fake $w Restore) 4)
-    $r = Expect (Invoke-Fake $w Restore @{ AcceptConflict = $true }) 0; Equal $Neutral (Get-World $w).dc; True ($r.warnings -match 'Battery mode') 'warned'
+    $w = Ready; [void](Invoke-Fake $w Performance); Edit-World $w { param($s) $s.dc = $Neutral }
+    $r = Expect (Invoke-Fake $w Restore) 0; Equal $Neutral (Get-World $w).dc; True ($r.warnings -match 'Battery mode') 'warned'
 }
 Test 'restore denied keeps the snapshot and does not claim success' {
     $w = Ready; [void](Invoke-Fake $w Performance); Edit-World $w { param($s) $s.faults.SetActive = 5 }; [void](Expect (Invoke-Fake $w Restore) 3)

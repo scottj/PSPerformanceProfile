@@ -10,10 +10,13 @@
 | On battery: restore works, switching on is refused | Passed |
 | Ten rounds of on, on, off | Passed: every restore verified, saved settings never replaced |
 | Changes by other software | Detected and reported as drift, saved settings kept |
+| Completing `on` and `off` after such changes | **Added later, not yet tried on hardware** |
 | Uninstall while active, then again | Passed: everyday settings restored first, no managed plan left |
 | Inference and gaming performance | **No recorded results**; no gain is claimed |
 
 The hardware results were reported by the maintainer on 22 December 2026, from one laptop, on commit `8c558f7`. A vendor control utility that sets the Windows power plan and mode was closed for the restart, sleep, final battery, repeated-switching and uninstall tests. With it running, it switched the profile off at sign-in and on a power change. After restoring, the everyday plan, plugged-in mode and the four processor values were back to their original values, and the battery mode was unchanged. Each restore also compared every value of the everyday plan, hidden ones included, with its saved copy and reported no difference.
+
+The way `on` and `off` handle changes by other software was reworked after these tests, and the restore code changed with it. Recheck switching on and off, with and without such a change.
 
 Not covered on hardware: unplugging in the middle of a switch, the Windows permission prompt, and any other computer.
 
@@ -27,9 +30,9 @@ Run `pwsh -NoProfile -File .\tests\run-tests.ps1`. Raw results go to `tests\resu
 |---|---|---|---|
 | Unit | Mostly mock | 15 | Child exits 0 and 7, zero GUID vs null, parking verdicts, `machine.json` checks and creation, real shortcuts in a temp folder |
 | Lifecycle | Mock | 8 | Double install, ten cycles with double-clicks, battery, stale settings, WhatIf, double uninstall |
-| Faults | Mock | 25 | Denied, cancelled prompt, null codes, timeout, wrong GUID, duplicate names, drift, corrupted records, folder permissions |
-| Crash | Mock, real process kills | 24 | Kill before and after every write of all four operations; simultaneous switches; held lock |
-| Module | Stub, then real module with fake power settings | 6 | The `performance` command, module install, auto-loading in a new terminal, uninstall |
+| Faults | Mock | 34 | Denied, cancelled prompt, null codes, timeout, wrong GUID, duplicate names, drift, corrupted records, folder permissions |
+| Crash | Mock, real process kills | 30 | Kill before and after every write of all operations, including switching on after drift; simultaneous switches; held lock |
+| Module | Stub, then real module with fake power settings | 7 | The `performance` command, module install, auto-loading in a new terminal, uninstall |
 | Bench | Mock engine | 9 | Schedule, stopping rules, retry, restore, statistics, decision rule, gaming analysis |
 | LiveReadOnly | Real Windows, reads only | 8 | Plan and index reads, Configure, CPU sets against PDH, clean JSON, refusal of PowerShell 5.1 |
 

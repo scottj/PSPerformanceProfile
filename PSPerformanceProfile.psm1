@@ -12,7 +12,6 @@ function performance {
             'recover',
             'toggle',
             'verify',
-            'benchmark',
             'configure',
             'install',
             'uninstall',
@@ -25,7 +24,8 @@ function performance {
         [switch]$AcceptConflict,
         [guid]$FallbackScheme,
         [guid]$SourceScheme,
-        [switch]$Refresh
+        [switch]$Refresh,
+        [switch]$Load
     )
 
     $utility = Join-Path $PSScriptRoot 'PSPerformanceProfile.ps1'
@@ -42,7 +42,6 @@ function performance {
         Write-Host '  performance recover    Recover interrupted session'
         Write-Host '  performance toggle     Switch profiles'
         Write-Host '  performance verify     Verify CPU parking'
-        Write-Host '  performance benchmark  Verify CPU parking under load'
         Write-Host '  performance configure  Describe this computer in machine.json'
         Write-Host '  performance install    Install or update the module, plan and shortcuts'
         Write-Host '  performance uninstall  Restore everyday settings and remove the utility'
@@ -52,7 +51,8 @@ function performance {
         Write-Host ''
         Write-Host '  -Json                 Machine-readable output'
         Write-Host '  -WhatIf               Preview changes'
-        Write-Host '  -AcceptConflict       Accept restoration conflicts'
+        Write-Host '  -Load                 Verify: check parking while the CPU is busy'
+        Write-Host '  -AcceptConflict       Restore: put saved settings back over newer changes'
         Write-Host '  -FallbackScheme GUID  Specify a recovery power plan'
         Write-Host '  -SourceScheme GUID    Install: choose the plan to copy'
         Write-Host '  -Refresh              Install: rebuild the managed plan'
@@ -79,7 +79,6 @@ function performance {
         recover   = 'Recover'
         toggle    = 'Toggle'
         verify    = 'Verify'
-        benchmark = 'Verify'
         configure = 'Configure'
         install   = 'Install'
         uninstall = 'Uninstall'
@@ -92,7 +91,7 @@ function performance {
         $commands[$Action]
     )
 
-    if ($Action -eq 'benchmark') {
+    if ($Load) {
         $parameters += '-Load'
     }
 
@@ -130,16 +129,12 @@ function performance {
         switch ($code) {
             4 {
                 Write-Host ''
-                Write-Host 'Power profile conflict detected.' `
+                Write-Host 'The message above says what is needed.' `
                     -ForegroundColor Yellow
-                Write-Host 'Inspect the current state with:'
-                Write-Host '  performance status' -ForegroundColor Cyan
-                Write-Host 'Preview recovery with:'
-                Write-Host '  performance recover -WhatIf' `
-                    -ForegroundColor Cyan
-                Write-Host 'Restore or recover with:'
-                Write-Host '  performance restore' -ForegroundColor Cyan
-                Write-Host '  performance recover' -ForegroundColor Cyan
+                if ($Action -in 'off', 'restore', 'recover', 'uninstall') {
+                    Write-Host 'Repeating the same command will not help unless you add the option it names.'
+                }
+                Write-Host 'Current state:  performance status' -ForegroundColor Cyan
             }
             6 {
                 Write-Host ''
