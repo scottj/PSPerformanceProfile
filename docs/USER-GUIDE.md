@@ -4,15 +4,24 @@ This utility adds one extra power plan that you switch on for local inference or
 
 ## Describe your computer
 
-Copy `machine.example.json` to `machine.json` in the same folder and fill it in. Install refuses any computer that does not match, and warns if the starting settings differ. The file stays local.
+On a new laptop or desktop, with your normal everyday settings active, run:
 
-| Field | Where to find it |
+```powershell
+pwsh -NoProfile -File .\configure.ps1 -WhatIf   # show what would be recorded
+pwsh -NoProfile -File .\configure.ps1           # write machine.json
+```
+
+This reads the computer model, processor, current power settings and core layout, and changes no power settings. Check the result:
+
+| Field | What to check |
 |---|---|
-| `modelPattern`, `cpuPattern` | Distinctive part (a regular expression) of `(Get-CimInstance Win32_ComputerSystem).Model` and `(Get-CimInstance Win32_Processor).Name` |
-| `baseline` | Your everyday plan, modes and AC values: `PSPerformanceProfile.ps1 Status -Json`. DC values: `powercfg /qh SCHEME_CURRENT SUB_PROCESSOR` (convert from hexadecimal) |
-| `topology` | Logical processor numbers of the performance, standard efficiency and low-power efficiency cores. Use `[]` if there are none |
+| `modelPattern`, `cpuPattern` | They name this computer. Install refuses any other. They are regular expressions, matched exactly by default |
+| `baseline` | These are your everyday settings. Install stops and lists the differences if they have changed since |
+| `topology` | Logical processor numbers of the performance, standard efficiency and low-power efficiency cores. They are detected from Windows, so compare them with your processor's specifications |
 
-Check that the target values (parking minimums 100, energy preference 25) make sense for your hardware before using them.
+An existing `machine.json` is never replaced unless you add `-AcceptConflict`, and the old one is kept beside it. The file stays local. `machine.example.json` shows the format if you prefer to write it by hand.
+
+The performance values (parking minimums 100, energy preference 25) are the same for every computer and are not tuned to yours. Expect more heat and power use, and measure before assuming a gain.
 
 ## Install
 
@@ -56,7 +65,7 @@ If you uninstall, remove the line from your profile.
 
 `pwsh -NoProfile -File .\PSPerformanceProfile.ps1 <action> [options]`
 
-Actions: `Install`, `Status`, `Performance`, `Restore`, `Toggle`, `Verify`, `Recover`, `Uninstall`.
+Actions: `Configure`, `Install`, `Status`, `Performance`, `Restore`, `Toggle`, `Verify`, `Recover`, `Uninstall`.
 
 | Option | Use |
 |---|---|

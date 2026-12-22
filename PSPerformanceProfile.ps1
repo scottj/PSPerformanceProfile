@@ -1,6 +1,6 @@
 # PSPerformanceProfile: single entry point for the CLI and all shortcuts.
 param(
-    [Parameter(Position = 0)][ValidateSet('Install', 'Status', 'Performance', 'Restore', 'Toggle', 'Verify', 'Recover', 'Uninstall')][string]$Action = 'Status',
+    [Parameter(Position = 0)][ValidateSet('Configure', 'Install', 'Status', 'Performance', 'Restore', 'Toggle', 'Verify', 'Recover', 'Uninstall')][string]$Action = 'Status',
     [switch]$Json, [switch]$WhatIf, [switch]$Pause, [string]$SourceScheme, [string]$FallbackScheme,
     [switch]$AcceptConflict, [switch]$Refresh, [switch]$Load, [switch]$NoElevate
 )
@@ -28,6 +28,14 @@ function Show-Result($r) {
         Write-Host "  Owned plan AC     $(& $policy $d.ownedPolicyAc)"
         Write-Host "  Restore available $(if ($d.restoreAvailable) { 'yes' } else { 'no' })"
         foreach ($x in $d.differences) { Write-Host "  Changed           $($x.item): saved $($x.saved), now $($x.live)" }
+    } elseif ($r.action -eq 'Configure' -and $r.exitCode -eq 0) {
+        $m = $d.machine
+        Write-Host "  Computer          $($m.modelPattern)"
+        Write-Host "  Processor         $($m.cpuPattern)"
+        Write-Host "  Everyday plan     $($m.baseline.scheme)"
+        Write-Host "  Everyday modes    plugged in $($m.baseline.acMode), battery $($m.baseline.dcMode)"
+        foreach ($s in 'ac', 'dc') { Write-Host "  Plan values $s    $(($m.baseline[$s].GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join '  ')" }
+        Write-Host "  Cores             performance: $($m.topology.P -join ',')  efficiency: $($m.topology.E -join ',')  low-power: $($m.topology.LPE -join ',')"
     } elseif ($r.exitCode -ne 0 -and $d) { Write-Host ($d | ConvertTo-Json -Depth 8) }
     foreach ($w in $r.warnings) { Write-Host "  Note: $w" -ForegroundColor Yellow }
     if ($r.exitCode -ne 0) { Write-Host "  Exit code $($r.exitCode) ($($r.outcome))" }

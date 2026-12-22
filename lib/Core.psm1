@@ -38,7 +38,7 @@ function Get-WppModeName($Guid) { if ($null -eq $Guid) { 'unknown' } elseif ($sc
 
 function Get-WppMachine($Ctx) {
     # Local description of the one computer this copy is for. Used to refuse other hardware and detect drift, never as a restore source.
-    if (-not $Ctx.MachineFile -or -not (Test-Path -LiteralPath $Ctx.MachineFile)) { Stop-Wpp Unsupported 'machine.json is missing. Copy machine.example.json to machine.json next to PSPerformanceProfile.ps1 and describe this computer. Nothing was changed.' }
+    if (-not $Ctx.MachineFile -or -not (Test-Path -LiteralPath $Ctx.MachineFile)) { Stop-Wpp Unsupported 'machine.json is missing. Run configure.ps1 to create it from this computer. Nothing was changed.' }
     try {
         $m = [IO.File]::ReadAllText($Ctx.MachineFile) | ConvertFrom-Json -AsHashtable
         foreach ($k in 'modelPattern', 'cpuPattern') { if ([string]::IsNullOrWhiteSpace($m[$k]) -or '' -match $m[$k]) { throw "$k must be a pattern that identifies this computer" } }
@@ -47,6 +47,42 @@ function Get-WppMachine($Ctx) {
         foreach ($k in 'P', 'E', 'LPE') { if ($null -eq $m.topology[$k]) { throw "topology.$k is missing" } }
         $m
     } catch { Stop-Wpp Unsupported "machine.json is not usable: $($_.Exception.Message). Nothing was changed." }
+}
+
+function Invoke-WppConfigure($Ctx) {
+    # Describes this computer as it is now. Reads Windows, writes only machine.json.
+    if (-not $Ctx.MachineFile) { Stop-Wpp Error 'No machine.json location was given.' }
+    $missing = & $Ctx.P.GetMissingApis
+    if ($missing) { Stop-Wpp Unsupported "Windows lacks required functions: $($missing -join ', ')." }
+    $h = Get-WppHost $Ctx; $live = Get-WppLive $Ctx; Assert-WppReadable $live
+    # A baseline taken while a switch is active or unfinished would record performance settings as everyday ones.
+    $journal = Read-WppJournal $Ctx; $manifest = Read-WppManifest $Ctx
+    if ($journal -or ($manifest -and $manifest.planGuid -eq $live.activeScheme)) { Stop-Wpp Conflict 'Performance is active or a change is unfinished. Restore everyday settings first, then run Configure.' }
+    if ([string]::IsNullOrWhiteSpace($h.Model) -or [string]::IsNullOrWhiteSpace($h.Cpu)) { Stop-Wpp Unsupported 'Windows does not report a computer model or processor name.' }
+
+    $indices = & $Ctx.P.ReadIndices $live.activeScheme; $policy = @{ ac = [ordered]@{}; dc = [ordered]@{} }
+    foreach ($s in 'ac', 'dc') {
+        $values = Get-WppPolicy $indices $s
+        foreach ($n in $script:Settings.Keys) { if ($values[$n] -notmatch '^\d+$') { Stop-Wpp Unsupported "The active plan does not expose $n ($s)." }; $policy[$s][$n] = [int]$values[$n] }
+    }
+    $class = Get-WppCpuClass @(& $Ctx.P.GetTopology)
+    $exact = { param($text) '^' + [regex]::Escape($text).Replace('\ ', ' ') + '$' }
+    $machine = [ordered]@{ modelPattern = & $exact $h.Model; cpuPattern = & $exact $h.Cpu
+        baseline = [ordered]@{ scheme = $live.activeScheme; acMode = $live.acMode; dcMode = $live.dcMode; ac = $policy.ac; dc = $policy.dc }
+        topology = [ordered]@{ P = @($class.P); E = @($class.E); LPE = @($class.LPE) } }
+
+    if ($h.Model -match 'To be filled|Default string|System Product Name|System manufacturer|O\.E\.M') { $Ctx.Warnings.Add("This computer reports a generic model name ('$($h.Model)'), so the hardware check mostly relies on the processor.") }
+    if ($policy.ac.CPMINCORES -eq 100 -and $policy.ac.CPMINCORES1 -eq 100) { $Ctx.Warnings.Add('The everyday plan already keeps all cores unparked, so the performance profile may change little.') }
+    if (-not $class.E -and -not $class.LPE) { $Ctx.Warnings.Add('All cores are of one type, so they are all listed as performance cores.') }
+    if (-not (Test-Path -LiteralPath $Ctx.MachineFile)) { $old = $null } else {
+        if (-not $Ctx.Accept) { Stop-Wpp Conflict "$($Ctx.MachineFile) already exists and was not changed. Add -AcceptConflict to replace it; the old file is kept as machine.json.<time>.old." @{ proposed = $machine } }
+        $old = "$($Ctx.MachineFile).$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfff')).old"
+    }
+    if ($Ctx.WhatIf) { return @{ message = "Would write $($Ctx.MachineFile)."; machine = $machine } }
+    if ($old) { [IO.File]::Copy($Ctx.MachineFile, $old, $false) }
+    Write-WppJson $Ctx.MachineFile $machine
+    [void](Get-WppMachine $Ctx)
+    @{ message = "Wrote $($Ctx.MachineFile). Review it, then run Install -WhatIf."; machine = $machine; previous = $old }
 }
 
 #region Storage
@@ -664,12 +700,12 @@ function Invoke-WppVerify($Ctx) {
 #endregion
 
 function Invoke-WppAction {
-    param([Parameter(Mandatory)][ValidateSet('Install', 'Status', 'Performance', 'Restore', 'Toggle', 'Verify', 'Recover', 'Uninstall')][string]$Action, [Parameter(Mandatory)][hashtable]$Ctx)
+    param([Parameter(Mandatory)][ValidateSet('Configure', 'Install', 'Status', 'Performance', 'Restore', 'Toggle', 'Verify', 'Recover', 'Uninstall')][string]$Action, [Parameter(Mandatory)][hashtable]$Ctx)
     $result = [ordered]@{ schemaVersion = 1; action = $Action; outcome = 'Success'; exitCode = 0; whatIf = $Ctx.WhatIf; message = ''; warnings = @(); data = $null }
     $mutex = $null; $held = $false
     try {
         if (Test-Path -LiteralPath $Ctx.StateDir) { Test-WppStateDir $Ctx }
-        if ($Action -notin 'Status', 'Verify' -and -not $Ctx.WhatIf) {
+        if ($Action -notin 'Status', 'Verify', 'Configure' -and -not $Ctx.WhatIf) {
             try {
                 $mutex = [Threading.Mutex]::new($false, $Ctx.MutexName)
                 try { $held = $mutex.WaitOne($Ctx.LockTimeoutMs) } catch [Threading.AbandonedMutexException] { $held = $true }

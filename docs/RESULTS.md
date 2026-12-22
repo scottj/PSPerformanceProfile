@@ -14,13 +14,13 @@ Run `pwsh -NoProfile -File .\tests\run-tests.ps1`. Raw results go to `tests\resu
 
 | Suite | Kind | Tests | Covers |
 |---|---|---|---|
-| Unit | Mostly mock | 12 | Child exits 0 and 7, zero GUID vs null, parking verdicts, `machine.json` checks, real shortcuts in a temp folder |
+| Unit | Mostly mock | 15 | Child exits 0 and 7, zero GUID vs null, parking verdicts, `machine.json` checks and creation, real shortcuts in a temp folder |
 | Lifecycle | Mock | 8 | Double install, ten cycles with double-clicks, battery, stale settings, WhatIf, double uninstall |
 | Faults | Mock | 25 | Denied, cancelled prompt, null codes, timeout, wrong GUID, duplicate names, drift, corrupted records, folder permissions |
 | Crash | Mock, real process kills | 24 | Kill before and after every write of all four operations; simultaneous switches; held lock |
 | Shell | Stub, then real CLI read-only | 5 | The `performance` command: actions, options, exit codes |
 | Bench | Mock engine | 9 | Schedule, stopping rules, retry, restore, statistics, decision rule, gaming analysis |
-| LiveReadOnly | Real Windows, reads only | 7 | Plan and index reads, CPU sets against PDH, clean JSON, refusal of PowerShell 5.1 |
+| LiveReadOnly | Real Windows, reads only | 8 | Plan and index reads, Configure, CPU sets against PDH, clean JSON, refusal of PowerShell 5.1 |
 
 The mock engine's 5% "gain" is a constant, not a measurement.
 

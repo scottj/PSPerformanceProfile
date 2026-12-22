@@ -1,17 +1,17 @@
 # PSPerformanceProfile
 
-A reversible, opt-in AC power plan for one laptop that you describe in `machine.json`. No resident service, login task, automatic switching or registry writes by this code. Its purpose and required behavior are in [SPEC.md](SPEC.md). To use it, start with [docs/USER-GUIDE.md](docs/USER-GUIDE.md). Status of validation: [docs/RESULTS.md](docs/RESULTS.md).
+A reversible, opt-in AC power plan for one laptop or desktop that you describe in `machine.json`. No resident service, login task, automatic switching or registry writes by this code. Its purpose and required behavior are in [SPEC.md](SPEC.md). To use it, start with [docs/USER-GUIDE.md](docs/USER-GUIDE.md). Status of validation: [docs/RESULTS.md](docs/RESULTS.md).
 
 | Path | Content |
 |---|---|
 | `PSPerformanceProfile.ps1` | The only entry point: CLI and shortcuts |
-| `install.ps1`, `uninstall.ps1` | Wrappers for the two actions |
+| `configure.ps1`, `install.ps1`, `uninstall.ps1` | Wrappers for the three setup actions |
 | `lib/Core.psm1` | State machine: preflight, journal, switch, rollback, recovery |
 | `lib/WindowsProvider.ps1`, `lib/Native.cs` | The only code that touches Windows |
 | `shell/performance.ps1` | Optional `performance` command for your PowerShell profile |
 | `tests/` | Fake provider, suites, runner |
 | `bench/` | Schedule, runner, telemetry, analysis: [docs/BENCHMARK.md](docs/BENCHMARK.md) |
-| `machine.example.json` | Template for `machine.json`, which stays local and is git-ignored |
+| `machine.example.json` | Example of `machine.json`, which `configure.ps1` creates; yours stays local and is git-ignored |
 
 ## Tests
 

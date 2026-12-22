@@ -17,7 +17,7 @@ Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/resul
 ## Safety
 
 - Do not run `Install`, `Performance`, `Restore`, `Toggle`, `Recover` or `Uninstall` for real, or `bench.ps1 -Phase Run`, unless the user asks. They change system power settings. `-WhatIf` is safe.
-- Check which PC this is first. Install refuses with exit code 2 if it does not match `machine.json`. Do not loosen that check or edit `machine.json` to get past it.
+- Check which PC this is first. Install refuses with exit code 2 if it does not match `machine.json`. Do not loosen that check, or edit or regenerate `machine.json`, to get past it. `Configure` changes no power settings, but run it only when the user wants a new `machine.json`.
 - Never present mock or simulated results as hardware results or as a performance gain. `docs/RESULTS.md` keeps mock, live read-only and pending work separate; keep it that way and update its counts when tests change.
 
 ## Architecture

@@ -8,7 +8,7 @@ Version 1. This is the source of truth for what the utility is for and how it mu
 
 Windows saves power by parking CPU cores and favoring efficiency. On laptops with hybrid processors (performance, efficiency and low-power cores), this may slow workloads that need many cores ready at once, such as local AI inference and some games.
 
-The utility gives one laptop a second, opt-in power configuration that keeps performance and standard efficiency cores unparked on AC power, and a dependable way back to the everyday one.
+The utility gives one laptop or desktop a second, opt-in power configuration that keeps performance and standard efficiency cores unparked on AC power, and a dependable way back to the everyday one.
 
 **The speed benefit is a hypothesis, not a promise.** Everyday settings stay the default until measurements on the actual computer meet the rule in section 11.
 
@@ -58,8 +58,12 @@ It follows that these four values must be tracked separately: active plan, confi
 
 ## 4. Computer description
 
-`machine.json` describes the one computer a copy is for: patterns for its model and processor, the validated everyday baseline, and the logical processors of each core type. It is local and git-ignored; `machine.example.json` is the template.
+`machine.json` describes the one computer a copy is for: patterns for its model and processor, the validated everyday baseline, and the logical processors of each core type. It is local and git-ignored; `machine.example.json` shows the format.
 
+- Configure creates it from the live computer: exact model and processor names, current everyday settings, and detected core types. It must not change any system setting.
+- Configure must refuse while Performance is active or a transaction is unfinished, so performance settings are never recorded as everyday ones.
+- Configure must not replace an existing file without explicit agreement, and must then keep the old one.
+- Configure must warn when the model name is generic or the values suggest little benefit. A generated file describes a computer; it does not show that the profile helps it.
 - Install must refuse a computer that does not match, and a file that is missing, incomplete, or would match any computer.
 - If the starting settings differ from the baseline, Install must list every difference and stop until the user names the source plan explicitly.
 - The baseline is only for detecting drift. It must never be used as a restore value.
@@ -68,6 +72,7 @@ It follows that these four values must be tracked separately: active plan, confi
 
 | Action | Required behavior |
 |---|---|
+| Configure | Describe this computer in `machine.json`, as in section 4. |
 | Install | Check the computer, functions and permissions. Duplicate the plan, set the four values, verify, add shortcuts. Leave everyday settings active. Safe to repeat. With `-Refresh`, rebuild the plan from its source. |
 | Status | Read-only. Show power source, active and owned plans, both configured modes, effective mode, the four values, plan health and whether Restore is available. Must work without elevation. |
 | Performance | AC power only. Save the current state, activate the managed plan and Neutral mode, verify. Repeating it must not replace the saved state. |

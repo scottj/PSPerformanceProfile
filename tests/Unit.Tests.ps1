@@ -37,4 +37,25 @@ Test 'machine.json: missing, incomplete or match-anything files are refused befo
         [void](Expect (Invoke-Fake $w Install) 2); Equal 0 (Get-World $w).writes; [void](Expect (Invoke-Fake $w Status) 0)
     }
 }
+Test 'configure describes the computer, and the result installs without baseline warnings' {
+    $w = New-FakeWorld; Edit-World $w { param($s) $s.model = 'Example (Corp) Book+ 1.5' }; $f = Join-Path $w.Dir 'machine.json'; [IO.File]::Delete($f)
+    [void](Expect (Invoke-Fake $w Configure @{ WhatIf = $true }) 0); True (-not (Test-Path -LiteralPath $f)) 'WhatIf wrote nothing'
+    [void](Expect (Invoke-Fake $w Configure) 0); Equal 0 (Get-World $w).writes 'system writes'; True (-not (Test-Path -LiteralPath $w.State)) 'no state folder'
+    $m = [IO.File]::ReadAllText($f) | ConvertFrom-Json; Equal '10,0,40,40' (($m.baseline.ac.CPMINCORES, $m.baseline.ac.CPMINCORES1, $m.baseline.ac.PERFEPP, $m.baseline.ac.PERFEPP1) -join ','); Equal '0,1,2,3|4,5,6,7|8,9' (($m.topology.P -join ','), ($m.topology.E -join ','), ($m.topology.LPE -join ',') -join '|')
+    $r = Expect (Invoke-Fake $w Install) 0; Equal 0 @($r.warnings).Count 'warnings'; [void](Expect (Invoke-Fake $w Performance) 0); [void](Expect (Invoke-Fake $w Verify) 0)
+    [void](Expect (Invoke-Fake $w Configure @{ AcceptConflict = $true }) 4)  # Never record performance settings as everyday.
+    [void](Expect (Invoke-Fake $w Restore) 0); Edit-World $w { param($s) $s.model = 'Example (Corp) Book+ 1.50' }; [void](Expect (Invoke-Fake $w Install) 2)
+}
+Test 'configure never replaces machine.json without agreement, and then keeps the old one' {
+    $w = New-FakeWorld; $f = Join-Path $w.Dir 'machine.json'; $before = [IO.File]::ReadAllText($f)
+    [void](Expect (Invoke-Fake $w Configure) 4); Equal $before ([IO.File]::ReadAllText($f))
+    [void](Expect (Invoke-Fake $w Configure @{ AcceptConflict = $true; WhatIf = $true }) 0); Equal $before ([IO.File]::ReadAllText($f))
+    [void](Expect (Invoke-Fake $w Configure @{ AcceptConflict = $true }) 0); True ($before -ne [IO.File]::ReadAllText($f)) 'replaced'
+    Equal $before ([IO.File]::ReadAllText(@([IO.Directory]::GetFiles($w.Dir, 'machine.json.*.old'))[0]))
+}
+Test 'configure flags generic model names and single-type processors, and refuses unreadable state' {
+    $w = New-FakeWorld; Edit-World $w { param($s) $s.model = 'System manufacturer System Product Name' }; $r = Expect (Invoke-Fake $w Configure @{ AcceptConflict = $true }) 0; True ($r.warnings -match 'generic model') 'warned'
+    $c = Get-WppCpuClass (0..3 | ForEach-Object { [pscustomobject]@{ Id = $_; Efficiency = 0; Llc = 0 } }); Equal '0,1,2,3||' (($c.P -join ','), ($c.E -join ','), ($c.LPE -join ',') -join '|')
+    Edit-World $w { param($s) $s.faults['read-ac'] = 1 }; [void](Expect (Invoke-Fake $w Configure @{ AcceptConflict = $true }) 1)
+}
 Complete-Suite 'Unit' $OutFile
