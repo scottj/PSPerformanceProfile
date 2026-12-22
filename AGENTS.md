@@ -1,0 +1,47 @@
+# AGENTS.md
+
+Reversible, opt-in Windows AC performance plan for the one computer described in the local `machine.json`. PowerShell 7 only, no third-party dependencies. Open items are in `ISSUES.md`.
+
+## Commands
+
+```powershell
+pwsh -NoProfile -File .\tests\run-tests.ps1                       # all suites, in parallel, 1-2 min
+pwsh -NoProfile -File .\tests\run-tests.ps1 -Suite Faults,Unit    # selected suites
+pwsh -NoProfile -File .\winperf.ps1 Status                        # read-only, safe on any PC
+pwsh -NoProfile -File .\build.ps1                                 # dist\WinPerfProfile-v1.zip (git-ignored)
+```
+
+Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/results/*.json`, which are git-ignored.
+
+## Safety
+
+- Do not run `Install`, `Performance`, `Restore`, `Toggle`, `Recover` or `Uninstall` for real, or `bench.ps1 -Phase Run`, unless the user asks. They change system power settings. `-WhatIf` is safe.
+- Check which PC this is first. Install refuses with exit code 2 if it does not match `machine.json`. Do not loosen that check or edit `machine.json` to get past it.
+- Never present mock or simulated results as hardware results or as a performance gain. `docs/RESULTS.md` keeps mock, live read-only and pending work separate; keep it that way and update its counts when tests change.
+
+## Architecture
+
+- `winperf.ps1`: the only entry point, for the CLI and shortcuts. It must stay parseable by Windows PowerShell 5.1 so that it can refuse it.
+- `lib/Core.psm1`: the state machine. It reaches power APIs, shortcuts, time and parking only through the provider, a hashtable of script blocks.
+- `lib/WindowsProvider.ps1` and `lib/Native.cs`: the real provider. `New-FakeProvider` in `tests/Common.ps1` is the fake. Both must expose the same keys; a test checks this.
+- `shell/performance.ps1`: optional profile function that calls the installed copy.
+- `bench/`: schedule, run, telemetry and analysis. It reuses Core with temporary plans and separate state folders.
+
+## Rules the code depends on
+
+- Write the journal before the first system change; close it only after a verified restore or rollback.
+- Recovery goes by state: each live value must be the saved one or the one we wrote. Anything else is another controller's change (often a vendor control utility) and needs `-AcceptConflict`.
+- Never write DC settings or the DC mode, and never modify a plan we do not own. Ownership is the journaled GUID, never the display name.
+- Restore from the captured snapshot. The baseline in `machine.json` is for detecting drift at install only.
+- The zero GUID is a valid mode (Neutral). A failed read is `$null`, meaning unknown. A null return code is an error.
+- Send system writes through `Invoke-WppWrite`, which logs before, after and code. Raise expected failures with `Stop-Wpp <kind>`; the kinds map to the documented exit codes, which are stable.
+- Only System32 binaries run elevated, with validated GUIDs and integers. Never elevate this repo's scripts.
+- Keep personal and machine details out of commits: `machine.json`, engine configs, benchmark results, logs, `examples/` and `tests/results/` are local. Tests use an invented computer.
+- With `-Json`, stdout holds one JSON object and nothing else.
+
+## When changing things
+
+- A new runtime file must be added to `$script:Files` in Core (what Install copies). A new top-level folder must be added to `build.ps1`.
+- A new system write needs a fake-provider operation, fault tests, and a higher write count in `tests/Crash.Tests.ps1`, which kills the process around every write.
+- Tests in a suite must not depend on each other: Faults and Bench are sharded by test number.
+- Changes to actions, options or exit codes also belong in `docs/USER-GUIDE.md` and, where relevant, `shell/performance.ps1`.

@@ -1,0 +1,19 @@
+# Built packages: recreate with  pwsh -NoProfile -File .\build.ps1
+/dist/
+
+# Generated: tests\run-tests.ps1 and tests\make-examples.ps1
+/tests/results/
+/examples/
+
+# Describes your own computer and engine
+/machine.json
+/my-config.json
+
+# Local captures suggested in docs/BENCHMARK.md
+/before.json
+/parking-idle.json
+/parking-load.json
+/bench-results/
+
+# Leftovers from interrupted atomic writes
+*.tmp

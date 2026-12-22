@@ -1,0 +1,12 @@
+{
+  "modelPattern": "REPLACE with part of the computer model",
+  "cpuPattern": "REPLACE with part of the processor name",
+  "baseline": {
+    "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+    "acMode": "00000000-0000-0000-0000-000000000000",
+    "dcMode": "00000000-0000-0000-0000-000000000000",
+    "ac": { "CPMINCORES": 10, "CPMINCORES1": 0, "PERFEPP": 40, "PERFEPP1": 40 },
+    "dc": { "CPMINCORES": 5, "CPMINCORES1": 0, "PERFEPP": 60, "PERFEPP1": 60 }
+  },
+  "topology": { "P": [0, 1, 2, 3], "E": [4, 5, 6, 7], "LPE": [] }
+}

@@ -1,0 +1,18 @@
+{
+  "simulated": false,
+  "engine": {
+    "path": "C:\\REPLACE\\engine.exe",
+    "args": ["REPLACE", "one", "argument", "per", "item"],
+    "workingDir": "C:\\REPLACE",
+    "hashFiles": ["C:\\REPLACE\\model-file", "C:\\REPLACE\\prompt-file"],
+    "timeoutSeconds": 600
+  },
+  "metrics": {
+    "decode": "REPLACE decode[^0-9]*([0-9.]+)",
+    "prefill": "REPLACE prefill[^0-9]*([0-9.]+)"
+  },
+  "tokens": { "regex": "REPLACE tokens: \\[(.*?)\\]", "expectedSha256": "REPLACE with the SHA-256 (uppercase hex) of the captured text, whitespace collapsed" },
+  "isolationParked": { "CPMINCORES": 10, "CPMINCORES1": 0, "PERFEPP": 25, "PERFEPP1": 25 },
+  "settleSeconds": 30,
+  "guards": { "nvidiaFreeMinMiB": 500, "processSharedMaxMiB": 1024, "required": true }
+}
