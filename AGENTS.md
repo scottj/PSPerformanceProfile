@@ -9,6 +9,7 @@ pwsh -NoProfile -File .\tests\run-tests.ps1                       # all suites, 
 pwsh -NoProfile -File .\tests\run-tests.ps1 -Suite Faults,Unit    # selected suites
 pwsh -NoProfile -File .\winperf.ps1 Status                        # read-only, safe on any PC
 pwsh -NoProfile -File .\build.ps1                                 # dist\WinPerfProfile-v1.zip (git-ignored)
+pwsh -NoProfile -File .\build.ps1 -IncludeLocal                   # personal ZIP with machine.json; never publish
 ```
 
 Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/results/*.json`, which are git-ignored.
@@ -31,6 +32,7 @@ Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/resul
 
 - Write the journal before the first system change; close it only after a verified restore or rollback.
 - Recovery goes by state: each live value must be the saved one or the one we wrote. Anything else is another controller's change (often a vendor control utility) and needs `-AcceptConflict`.
+- Performance changes both the plan and the AC mode. Do not drop the Neutral mode switch as redundant: another mode can override the plan's parking values (`SPEC.md`, section 3).
 - Never write DC settings or the DC mode, and never modify a plan we do not own. Ownership is the journaled GUID, never the display name.
 - Restore from the captured snapshot. The baseline in `machine.json` is for detecting drift at install only.
 - The zero GUID is a valid mode (Neutral). A failed read is `$null`, meaning unknown. A null return code is an error.
@@ -41,7 +43,7 @@ Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/resul
 
 ## When changing things
 
-- A new runtime file must be added to `$script:Files` in Core (what Install copies). A new top-level folder must be added to `build.ps1`.
+- A new runtime file must be added to `$script:Files` in Core (what Install copies). `build.ps1` packages listed root files and folders only, so add new ones there if they should ship.
 - A new system write needs a fake-provider operation, fault tests, and a higher write count in `tests/Crash.Tests.ps1`, which kills the process around every write.
 - Tests in a suite must not depend on each other: Faults and Bench are sharded by test number.
-- Changes to actions, options or exit codes also belong in `docs/USER-GUIDE.md` and, where relevant, `shell/performance.ps1`.
+- Changes to actions, options or exit codes also belong in `SPEC.md`, `docs/USER-GUIDE.md` and, where relevant, `shell/performance.ps1`.
