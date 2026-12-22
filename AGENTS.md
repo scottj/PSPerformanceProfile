@@ -7,7 +7,7 @@ Reversible, opt-in Windows AC performance plan for the one computer described in
 ```powershell
 pwsh -NoProfile -File .\tests\run-tests.ps1                       # all suites, in parallel, 1-2 min
 pwsh -NoProfile -File .\tests\run-tests.ps1 -Suite Faults,Unit    # selected suites
-pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Status                        # read-only, safe on any PC
+pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Status           # read-only, safe on any PC
 pwsh -NoProfile -File .\build.ps1                                 # dist\PSPerformanceProfile-v1.zip (git-ignored)
 pwsh -NoProfile -File .\build.ps1 -IncludeLocal                   # personal ZIP with machine.json; never publish
 ```
@@ -16,13 +16,14 @@ Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/resul
 
 ## Safety
 
-- Do not run `Install`, `Performance`, `Restore`, `Toggle`, `Recover` or `Uninstall` for real, or `bench.ps1 -Phase Run`, unless the user asks. They change system power settings. `-WhatIf` is safe.
+- Do not run `Install`, `Performance`, `Restore`, `Toggle`, `Recover` or `Uninstall` for real, or `bench.ps1 -Phase Run`, unless the user asks. They change system power settings. An explicit `-WhatIf` is safe. It is this project's own switch, not `SupportsShouldProcess`: `$WhatIfPreference` is ignored and gives no protection, and there is no `-Confirm`.
 - Check which PC this is first. Install refuses with exit code 2 if it does not match `machine.json`. Do not loosen that check, or edit or regenerate `machine.json`, to get past it. `Configure` changes no power settings, but run it only when the user wants a new `machine.json`.
 - Never present mock or simulated results as hardware results or as a performance gain. `docs/RESULTS.md` keeps mock, live read-only and pending work separate; keep it that way and update its counts when tests change.
 
 ## Architecture
 
 - `PSPerformanceProfile.ps1`: the only entry point, for the CLI and shortcuts. It must stay parseable by Windows PowerShell 5.1 so that it can refuse it.
+- `configure.ps1`, `install.ps1`, `uninstall.ps1`: thin wrappers that pass their options to the matching action. Keep logic in Core.
 - `lib/Core.psm1`: the state machine. It reaches power APIs, shortcuts, time and parking only through the provider, a hashtable of script blocks.
 - `lib/WindowsProvider.ps1` and `lib/Native.cs`: the real provider. `New-FakeProvider` in `tests/Common.ps1` is the fake. Both must expose the same keys; a test checks this.
 - `shell/performance.ps1`: optional profile function that calls the installed copy.

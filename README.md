@@ -1,6 +1,27 @@
 # PSPerformanceProfile
 
-A reversible, opt-in AC power plan for one laptop or desktop that you describe in `machine.json`. No resident service, login task, automatic switching or registry writes by this code. Its purpose and required behavior are in [SPEC.md](SPEC.md). To use it, start with [docs/USER-GUIDE.md](docs/USER-GUIDE.md). Status of validation: [docs/RESULTS.md](docs/RESULTS.md).
+A reversible, opt-in Windows 11 power profile that keeps CPU cores ready for demanding work, such as local AI inference and games. Windows normally parks idle cores to save power; this profile keeps performance and standard efficiency cores unparked while plugged in, and gives you a dependable way back to your everyday settings.
+
+**Any speed gain is unproven.** Real power-plan changes and performance on target hardware have not been validated yet: see [docs/RESULTS.md](docs/RESULTS.md). Expect more heat and power use, and measure on your own computer.
+
+## Quick start
+
+You need Windows 11 and 64-bit PowerShell 7. Sign in at the computer itself, plugged in, with your normal power settings active. If you downloaded a ZIP, unblock it in its Properties before extracting. Then, not as administrator:
+
+```powershell
+pwsh -NoProfile -File .\configure.ps1                         # describe this computer in machine.json; review the summary
+pwsh -NoProfile -File .\install.ps1 -WhatIf                   # preview
+pwsh -NoProfile -File .\install.ps1                           # create the plan; everyday settings stay active
+pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Performance  # switch on
+pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Verify       # check that cores stay unparked
+pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Restore      # back to everyday settings
+```
+
+Install also adds Start menu shortcuts for Performance, Restore everyday and Status. The [user guide](docs/USER-GUIDE.md) covers daily use, recovery, uninstalling and the optional `performance` command.
+
+## About
+
+Each copy is set up for one laptop or desktop, described in `machine.json`. No resident service, login task, automatic switching or registry writes by this code. Its full purpose and required behavior are in [SPEC.md](SPEC.md).
 
 | Path | Content |
 |---|---|
