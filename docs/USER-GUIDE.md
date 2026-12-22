@@ -59,7 +59,7 @@ After installing, add this line to your PowerShell 7 profile (`notepad $PROFILE`
 
 In a new terminal, `performance` shows status, `performance on` and `performance off` switch, and `performance help` lists the rest. It runs the installed copy, so rerun Install after updating. If `off` or `restore` reports a conflict, review the difference and add `-AcceptConflict` to overwrite it. `performance benchmark` checks core parking under load; it does not measure speed.
 
-If you uninstall, remove the line from your profile.
+`performance uninstall` removes the utility; add `-WhatIf` to preview it. Afterwards, remove the line from your profile.
 
 ## Command line
 
@@ -96,4 +96,4 @@ Run Status, then Recover. If neither works, follow `%LOCALAPPDATA%\PSPerformance
 
 ## Uninstall
 
-`pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Uninstall` restores everyday settings if needed, then removes the managed plan, shortcuts and program files. Logs and the recovery card stay in `%LOCALAPPDATA%\PSPerformanceProfile`; delete that folder yourself if you do not want them.
+`pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Uninstall`, or `performance uninstall`, restores everyday settings if needed, then removes the managed plan, shortcuts and program files. Logs and the recovery card stay in `%LOCALAPPDATA%\PSPerformanceProfile`; delete that folder yourself if you do not want them.

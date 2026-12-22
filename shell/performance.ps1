@@ -11,6 +11,7 @@ function global:performance {
             'toggle',
             'verify',
             'benchmark',
+            'uninstall',
             'help'
         )]
         [string]$Action = 'status',
@@ -37,6 +38,7 @@ function global:performance {
         Write-Host '  performance toggle     Switch profiles'
         Write-Host '  performance verify     Verify CPU parking'
         Write-Host '  performance benchmark  Verify CPU parking under load'
+        Write-Host '  performance uninstall  Restore everyday settings and remove the utility'
         Write-Host '  performance help       Show this help'
         Write-Host ''
         Write-Host 'Options' -ForegroundColor Cyan
@@ -69,6 +71,7 @@ function global:performance {
         toggle    = 'Toggle'
         verify    = 'Verify'
         benchmark = 'Verify'
+        uninstall = 'Uninstall'
     }
 
     $parameters = @(
@@ -102,6 +105,10 @@ function global:performance {
     & (Join-Path $PSHOME 'pwsh.exe') @parameters
 
     $code = $LASTEXITCODE
+
+    if ($Action -eq 'uninstall' -and $code -eq 0 -and -not $Json -and -not $WhatIf) {
+        Write-Host 'If your PowerShell profile loads this command, remove that line.'
+    }
 
     if (-not $Json -and $code -ne 0) {
         switch ($code) {

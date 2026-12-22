@@ -9,10 +9,14 @@ Test 'a missing installation is a clear error' { $e = $null; try { performance s
 $env:WPP_STUB_EXIT = '0'
 Test 'every action maps to its CLI action, and the default is Status' {
     Equal 'Status' (performance)
-    $map = [ordered]@{ status = 'Status'; on = 'Performance'; off = 'Restore'; restore = 'Restore'; recover = 'Recover'; toggle = 'Toggle'; verify = 'Verify'; benchmark = 'Verify -Load' }
+    $map = [ordered]@{ status = 'Status'; on = 'Performance'; off = 'Restore'; restore = 'Restore'; recover = 'Recover'; toggle = 'Toggle'; verify = 'Verify'; benchmark = 'Verify -Load'; uninstall = 'Uninstall' }
     foreach ($k in $map.Keys) { Equal $map[$k] (performance $k) $k }
 }
 Test 'options pass through' { Equal "Recover -Json -WhatIf -AcceptConflict -FallbackScheme $Balanced" (performance recover -Json -WhatIf -AcceptConflict -FallbackScheme $Balanced) }
+Test 'uninstall previews with -WhatIf, and mentions the profile only after a real removal' {
+    Equal 'Uninstall -WhatIf' ((performance uninstall -WhatIf *>&1) -join '|'); Equal 'Uninstall -Json' ((performance uninstall -Json *>&1) -join '|')
+    True (((performance uninstall *>&1) -join '|') -match 'remove that line') 'reminder'
+}
 Test 'exit codes survive, and -Json adds nothing to the output' {
     foreach ($c in 4, 6, 7) { $env:WPP_STUB_EXIT = "$c"; [void](performance on 3>&1 6>&1); Equal $c $LASTEXITCODE; Equal 'Performance -Json' ((performance on -Json *>&1) -join '|') }
 }
