@@ -6,18 +6,25 @@ A reversible, opt-in Windows 11 power profile that keeps CPU cores ready for dem
 
 ## Quick start
 
-You need Windows 11 and 64-bit PowerShell 7. Sign in at the computer itself, plugged in, with your normal power settings active. If you downloaded a ZIP, unblock it in its Properties before extracting. Then, not as administrator:
+You need Windows 11 and 64-bit PowerShell 7. Sign in at the computer itself, plugged in, with your normal power settings active. If you downloaded a ZIP, unblock it in its Properties before extracting. Then, in PowerShell 7, not as administrator, in the project folder:
 
 ```powershell
-pwsh -NoProfile -File .\configure.ps1                         # describe this computer in machine.json; review the summary
-pwsh -NoProfile -File .\install.ps1 -WhatIf                   # preview
-pwsh -NoProfile -File .\install.ps1                           # create the plan; everyday settings stay active
-pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Performance  # switch on
-pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Verify       # check that cores stay unparked
-pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Restore      # back to everyday settings
+Import-Module .\PSPerformanceProfile.psd1
+performance configure         # describe this computer in machine.json; review the summary
+performance install -WhatIf   # preview
+performance install           # install the module and create the plan; everyday settings stay active
 ```
 
-Install also adds Start menu shortcuts for Performance, Restore everyday and Status. The [user guide](docs/USER-GUIDE.md) covers daily use, recovery, uninstalling and the optional `performance` command.
+From then on, `performance` works in any new terminal. Nothing needs to be added to your PowerShell profile.
+
+```powershell
+performance on                # switch on
+performance verify            # check that cores stay unparked
+performance off               # back to everyday settings
+performance help              # everything else
+```
+
+Install also adds Start menu shortcuts for Performance, Restore everyday and Status. The [user guide](docs/USER-GUIDE.md) covers daily use, recovery and uninstalling.
 
 ## About
 
@@ -25,11 +32,11 @@ Each copy is set up for one laptop or desktop, described in `machine.json`. No r
 
 | Path | Content |
 |---|---|
-| `PSPerformanceProfile.ps1` | The only entry point: CLI and shortcuts |
-| `configure.ps1`, `install.ps1`, `uninstall.ps1` | Wrappers for the three setup actions |
+| `PSPerformanceProfile.psd1`, `PSPerformanceProfile.psm1` | The module, which provides the `performance` command |
+| `PSPerformanceProfile.ps1` | The script behind it, also used by shortcuts and automation |
+| `configure.ps1`, `install.ps1`, `uninstall.ps1` | Shortcuts to the setup actions, without importing the module |
 | `lib/Core.psm1` | State machine: preflight, journal, switch, rollback, recovery |
 | `lib/WindowsProvider.ps1`, `lib/Native.cs` | The only code that touches Windows |
-| `shell/performance.ps1` | Optional `performance` command for your PowerShell profile |
 | `tests/` | Fake provider, suites, runner |
 | `bench/` | Schedule, runner, telemetry, analysis: [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `machine.example.json` | Example of `machine.json`, which `configure.ps1` creates; yours stays local and is git-ignored |

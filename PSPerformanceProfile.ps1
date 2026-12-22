@@ -44,8 +44,9 @@ try {
     . (Join-Path $PSScriptRoot 'lib\WindowsProvider.ps1')
     Import-Module (Join-Path $PSScriptRoot 'lib\Core.psm1') -Force
     $local = [Environment]::GetFolderPath('LocalApplicationData')
+    $modules = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell\Modules'
     $options = @{
-        Provider = New-WppWindowsProvider; StateDir = Join-Path $local 'PSPerformanceProfile'; InstallDir = Join-Path $local 'Programs\PSPerformanceProfile'
+        Provider = New-WppWindowsProvider; StateDir = Join-Path $local 'PSPerformanceProfile'; InstallDir = Join-Path $modules 'PSPerformanceProfile'; LegacyDir = Join-Path $local 'Programs\PSPerformanceProfile'
         ShortcutDir = Join-Path ([Environment]::GetFolderPath('Programs')) 'PSPerformanceProfile'; SourceDir = $PSScriptRoot; MachineFile = Join-Path $PSScriptRoot 'machine.json'
         SourceScheme = $SourceScheme; FallbackScheme = $FallbackScheme; AcceptConflict = $AcceptConflict; Refresh = $Refresh; Load = $Load; NoElevate = $NoElevate; WhatIf = $WhatIf
     }
@@ -56,6 +57,9 @@ try {
             $options.AcceptConflict = $true
             $result = Invoke-WppAction -Action $Action -Ctx (New-WppContext @options)
         }
+    }
+    if ($Action -eq 'Install' -and $result.exitCode -eq 0 -and $modules -notin @($env:PSModulePath -split ';' | ForEach-Object { $_.TrimEnd('\') })) {
+        $result.warnings += "PowerShell does not search $modules for modules, so the performance command will not load by itself."
     }
 } catch {
     $result = [pscustomobject]@{ schemaVersion = 1; action = $Action; outcome = 'Error'; exitCode = 1; message = $_.Exception.Message; warnings = @(); data = $null }

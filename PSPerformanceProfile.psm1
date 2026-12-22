@@ -1,4 +1,6 @@
-function global:performance {
+# The user-facing command. It runs the script beside it in a separate process, so exit codes, shortcuts
+# and direct script use all behave the same, and nothing stays loaded in the user's session.
+function performance {
     [CmdletBinding()]
     param(
         [Parameter(Position = 0)]
@@ -11,6 +13,8 @@ function global:performance {
             'toggle',
             'verify',
             'benchmark',
+            'configure',
+            'install',
             'uninstall',
             'help'
         )]
@@ -19,11 +23,12 @@ function global:performance {
         [switch]$Json,
         [switch]$WhatIf,
         [switch]$AcceptConflict,
-        [guid]$FallbackScheme
+        [guid]$FallbackScheme,
+        [guid]$SourceScheme,
+        [switch]$Refresh
     )
 
-    $utility = Join-Path $env:LOCALAPPDATA `
-        'Programs\PSPerformanceProfile\PSPerformanceProfile.ps1'
+    $utility = Join-Path $PSScriptRoot 'PSPerformanceProfile.ps1'
 
     if ($Action -eq 'help') {
         Write-Host ''
@@ -38,6 +43,8 @@ function global:performance {
         Write-Host '  performance toggle     Switch profiles'
         Write-Host '  performance verify     Verify CPU parking'
         Write-Host '  performance benchmark  Verify CPU parking under load'
+        Write-Host '  performance configure  Describe this computer in machine.json'
+        Write-Host '  performance install    Install or update the module, plan and shortcuts'
         Write-Host '  performance uninstall  Restore everyday settings and remove the utility'
         Write-Host '  performance help       Show this help'
         Write-Host ''
@@ -47,6 +54,8 @@ function global:performance {
         Write-Host '  -WhatIf               Preview changes'
         Write-Host '  -AcceptConflict       Accept restoration conflicts'
         Write-Host '  -FallbackScheme GUID  Specify a recovery power plan'
+        Write-Host '  -SourceScheme GUID    Install: choose the plan to copy'
+        Write-Host '  -Refresh              Install: rebuild the managed plan'
         Write-Host ''
         Write-Host 'Recovery examples' -ForegroundColor Cyan
         Write-Host ''
@@ -59,7 +68,7 @@ function global:performance {
     }
 
     if (-not (Test-Path -LiteralPath $utility)) {
-        throw "Utility not found: $utility"
+        throw "Utility not found: $utility. If you just uninstalled it, close this terminal."
     }
 
     $commands = @{
@@ -71,6 +80,8 @@ function global:performance {
         toggle    = 'Toggle'
         verify    = 'Verify'
         benchmark = 'Verify'
+        configure = 'Configure'
+        install   = 'Install'
         uninstall = 'Uninstall'
     }
 
@@ -102,13 +113,18 @@ function global:performance {
         $parameters += $FallbackScheme.ToString('D')
     }
 
+    if ($PSBoundParameters.ContainsKey('SourceScheme')) {
+        $parameters += '-SourceScheme'
+        $parameters += $SourceScheme.ToString('D')
+    }
+
+    if ($Refresh) {
+        $parameters += '-Refresh'
+    }
+
     & (Join-Path $PSHOME 'pwsh.exe') @parameters
 
     $code = $LASTEXITCODE
-
-    if ($Action -eq 'uninstall' -and $code -eq 0 -and -not $Json -and -not $WhatIf) {
-        Write-Host 'If your PowerShell profile loads this command, remove that line.'
-    }
 
     if (-not $Json -and $code -ne 0) {
         switch ($code) {
@@ -138,3 +154,5 @@ function global:performance {
         }
     }
 }
+
+Export-ModuleMember -Function performance

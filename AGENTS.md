@@ -22,11 +22,11 @@ Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/resul
 
 ## Architecture
 
-- `PSPerformanceProfile.ps1`: the only entry point, for the CLI and shortcuts. It must stay parseable by Windows PowerShell 5.1 so that it can refuse it.
+- `PSPerformanceProfile.psd1` and `.psm1`: the module. It exports only `performance`, the standard user interface, which runs the script below in a separate process. Installed under `Documents\PowerShell\Modules`, it auto-loads, so no profile entry is needed; keep it that way and keep `FunctionsToExport` explicit.
+- `PSPerformanceProfile.ps1`: the script behind the command, also used by shortcuts and automation. All actions go through it. It must stay parseable by Windows PowerShell 5.1 so that it can refuse it.
 - `configure.ps1`, `install.ps1`, `uninstall.ps1`: thin wrappers that pass their options to the matching action. Keep logic in Core.
 - `lib/Core.psm1`: the state machine. It reaches power APIs, shortcuts, time and parking only through the provider, a hashtable of script blocks.
 - `lib/WindowsProvider.ps1` and `lib/Native.cs`: the real provider. `New-FakeProvider` in `tests/Common.ps1` is the fake. Both must expose the same keys; a test checks this.
-- `shell/performance.ps1`: optional profile function that calls the installed copy.
 - `bench/`: schedule, run, telemetry and analysis. It reuses Core with temporary plans and separate state folders.
 
 ## Rules the code depends on
@@ -47,4 +47,4 @@ Suite names are the `tests/*.Tests.ps1` prefixes. Each run rewrites `tests/resul
 - A new runtime file must be added to `$script:Files` in Core (what Install copies). `build.ps1` packages listed root files and folders only, so add new ones there if they should ship.
 - A new system write needs a fake-provider operation, fault tests, and a higher write count in `tests/Crash.Tests.ps1`, which kills the process around every write.
 - Tests in a suite must not depend on each other: Faults and Bench are sharded by test number.
-- Changes to actions, options or exit codes also belong in `SPEC.md`, `docs/USER-GUIDE.md` and, where relevant, `shell/performance.ps1`.
+- Changes to actions, options or exit codes also belong in `SPEC.md`, `docs/USER-GUIDE.md` and, where relevant, `PSPerformanceProfile.psm1`.

@@ -9,7 +9,7 @@
 | Full hardware acceptance (`BENCHMARK.md`, section 1) | **No recorded results** |
 | Inference and gaming performance | **No recorded results**; no gain is claimed |
 
-Changes since the earlier build that matter on hardware: machine details moved to `machine.json`, the Configure action was added, and the project, folders, plan and main script were renamed. If an earlier build is installed, uninstall it with that same copy first; the current version does not look in its folders.
+Changes since the earlier build that matter on hardware: machine details moved to `machine.json`, the Configure action was added, the utility became a PowerShell module, and the project, folders, plan and main script were renamed. If an earlier build is installed, uninstall it with that same copy first; the current version does not look in its folders.
 
 ## Automated tests
 
@@ -21,7 +21,7 @@ Run `pwsh -NoProfile -File .\tests\run-tests.ps1`. Raw results go to `tests\resu
 | Lifecycle | Mock | 8 | Double install, ten cycles with double-clicks, battery, stale settings, WhatIf, double uninstall |
 | Faults | Mock | 25 | Denied, cancelled prompt, null codes, timeout, wrong GUID, duplicate names, drift, corrupted records, folder permissions |
 | Crash | Mock, real process kills | 24 | Kill before and after every write of all four operations; simultaneous switches; held lock |
-| Shell | Stub, then real CLI read-only | 6 | The `performance` command: actions, options, exit codes |
+| Module | Stub, then real module with fake power settings | 6 | The `performance` command, module install, auto-loading in a new terminal, uninstall |
 | Bench | Mock engine | 9 | Schedule, stopping rules, retry, restore, statistics, decision rule, gaming analysis |
 | LiveReadOnly | Real Windows, reads only | 8 | Plan and index reads, Configure, CPU sets against PDH, clean JSON, refusal of PowerShell 5.1 |
 

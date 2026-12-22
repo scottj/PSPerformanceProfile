@@ -7,8 +7,9 @@ This utility adds one extra power plan that you switch on for local inference or
 On a new laptop or desktop, with your normal everyday settings active, run:
 
 ```powershell
-pwsh -NoProfile -File .\configure.ps1 -WhatIf   # show what would be recorded
-pwsh -NoProfile -File .\configure.ps1           # write machine.json
+Import-Module .\PSPerformanceProfile.psd1   # in the project folder
+performance configure -WhatIf   # show what would be recorded
+performance configure           # write machine.json
 ```
 
 This reads the computer model, processor, current power settings and core layout, and changes no power settings. Check the result:
@@ -30,14 +31,31 @@ The performance values (parking minimums 100, energy preference 25) are the same
 3. Open PowerShell 7 (`pwsh`, not "Windows PowerShell") as yourself, not as administrator, in the extracted folder:
 
 ```powershell
-pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Status
-pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Install -WhatIf
-pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Install
+Import-Module .\PSPerformanceProfile.psd1
+performance status
+performance install -WhatIf
+performance install
 ```
 
-Installing leaves your everyday settings active. If the computer differs from the baseline in `machine.json`, Install lists every difference and stops; it prints the `-SourceScheme` option to use if you accept them. If Windows needs permission to create the plan, you see one prompt for `cmd.exe` running `powercfg`.
+This copies the module to `Documents\PowerShell\Modules\PSPerformanceProfile`, where PowerShell 7 finds it by itself. Open a new terminal and `performance` just works; you do not need to change your PowerShell profile, and Install never does.
+
+**Updating:** import the new version in its folder as above, then run `performance install` again. **If you used a version before the module,** remove any line in your profile (`notepad $PROFILE`) that loads or defines `performance`, because it would hide the installed command.
+
+If your Documents folder syncs between computers, the module does too, and uninstalling removes it from both. Each computer still needs its own `configure` and `install`.
+
+Installing leaves your everyday settings active. If the computer differs from the baseline in `machine.json`, Install lists every difference and stops; it shows the `-SourceScheme` option to use if you accept them. If Windows needs permission to create the plan, you see one prompt for `cmd.exe` running `powercfg`.
 
 ## Daily use
+
+| Command | What it does |
+|---|---|
+| `performance on` | Saves your current settings, then switches. Needs AC power. |
+| `performance off` | Puts the saved settings back. Works on battery. |
+| `performance` | Shows what is active. Changes nothing. |
+| `performance verify` | Checks that cores stay unparked. `performance benchmark` does so under load; it does not measure speed. |
+| `performance help` | Lists everything else |
+
+If `off` reports a conflict, review the difference and add `-AcceptConflict` to overwrite it. The same three basics are in the Start menu:
 
 Start menu > **PSPerformanceProfile**
 
@@ -49,19 +67,9 @@ Start menu > **PSPerformanceProfile**
 
 The profile survives a restart; Restore still works afterwards. On battery, the plan uses the same battery settings as your everyday plan. A vendor control utility may change the power mode when you plug in or change its mode. Status then reports `drift`, and Restore shows the difference and asks before overwriting it.
 
-## The `performance` command (optional)
+## Options and exit codes
 
-After installing, add this line to your PowerShell 7 profile (`notepad $PROFILE`), with the folder where you keep the repo or the extracted ZIP. Install and Uninstall never edit your profile.
-
-```powershell
-. "C:\path\to\PSPerformanceProfile\shell\performance.ps1"
-```
-
-In a new terminal, `performance` shows status, `performance on` and `performance off` switch, and `performance help` lists the rest. It runs the installed copy, so rerun Install after updating. If `off` or `restore` reports a conflict, review the difference and add `-AcceptConflict` to overwrite it. `performance benchmark` checks core parking under load; it does not measure speed.
-
-`performance uninstall` removes the utility; add `-WhatIf` to preview it. Afterwards, remove the line from your profile.
-
-## Command line
+The command accepts `-Json`, `-WhatIf`, `-AcceptConflict`, `-FallbackScheme`, `-SourceScheme` and `-Refresh`. For automation, you can also call the script that the command uses, which takes every option below:
 
 `pwsh -NoProfile -File .\PSPerformanceProfile.ps1 <action> [options]`
 
@@ -92,8 +100,8 @@ Actions: `Configure`, `Install`, `Status`, `Performance`, `Restore`, `Toggle`, `
 
 ## If something goes wrong
 
-Run Status, then Recover. If neither works, follow `%LOCALAPPDATA%\PSPerformanceProfile\RECOVERY.txt`, which is written from your live settings before every switch. The same folder holds the write log (`events.jsonl`) and past sessions (`history`).
+Run `performance status`, then `performance recover`. If neither works, follow `%LOCALAPPDATA%\PSPerformanceProfile\RECOVERY.txt`, which is written from your live settings before every switch. The same folder holds the write log (`events.jsonl`) and past sessions (`history`).
 
 ## Uninstall
 
-`pwsh -NoProfile -File .\PSPerformanceProfile.ps1 Uninstall`, or `performance uninstall`, restores everyday settings if needed, then removes the managed plan, shortcuts and program files. Logs and the recovery card stay in `%LOCALAPPDATA%\PSPerformanceProfile`; delete that folder yourself if you do not want them.
+`performance uninstall` restores everyday settings if needed, then removes the managed plan, shortcuts and module. Add `-WhatIf` to preview it. Logs and the recovery card stay in `%LOCALAPPDATA%\PSPerformanceProfile`; delete that folder yourself if you do not want them.

@@ -84,7 +84,7 @@ It follows that these four values must be tracked separately: active plan, confi
 
 - All actions go through `PSPerformanceProfile.ps1`. The Start menu has Performance, Restore everyday and Status; each must keep its result visible until dismissed.
 - `-Json` prints one JSON object and nothing else to stdout. `-WhatIf` checks and describes without writing anything.
-- `shell/performance.ps1` is an optional convenience command. Install and Uninstall must not edit the user's PowerShell profile.
+- The utility is a PowerShell module, and its `performance` command is the standard interface. Install must place it where PowerShell finds it automatically, so it works in a new terminal with no profile entry. Install and Uninstall must not edit the user's PowerShell profile. Uninstall must remove the module.
 
 ### Exit codes
 

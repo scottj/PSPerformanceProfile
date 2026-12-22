@@ -12,11 +12,11 @@ $script:Settings = [ordered]@{
 $script:ModeNames = @{ $script:Neutral = 'Neutral (Balanced)'; 'ded574b5-45a0-4f42-8737-46345c09c238' = 'Best performance'; '961cc777-2547-4f9d-8174-7d86181b8a7a' = 'Best power efficiency' }
 
 function New-WppContext {
-    param([Parameter(Mandatory)][hashtable]$Provider, [Parameter(Mandatory)][string]$StateDir, [string]$InstallDir, [string]$ShortcutDir,
+    param([Parameter(Mandatory)][hashtable]$Provider, [Parameter(Mandatory)][string]$StateDir, [string]$InstallDir, [string]$LegacyDir, [string]$ShortcutDir,
         [string]$SourceDir, [string]$MachineFile, [hashtable]$Target = @{ CPMINCORES = 100; CPMINCORES1 = 100; PERFEPP = 25; PERFEPP1 = 25 },
         [string]$PlanName = 'Performance (PSPerformanceProfile)', [string]$MutexName = 'Global\PSPerformanceProfile', [int]$LockTimeoutMs = 3000,
         [string]$SourceScheme, [string]$FallbackScheme, [switch]$AcceptConflict, [switch]$Refresh, [switch]$Load, [switch]$NoElevate, [switch]$WhatIf)
-    @{ P = $Provider; StateDir = $StateDir; InstallDir = $InstallDir; ShortcutDir = $ShortcutDir; SourceDir = $SourceDir; MachineFile = $MachineFile; Target = $Target
+    @{ P = $Provider; StateDir = $StateDir; InstallDir = $InstallDir; LegacyDir = $LegacyDir; ShortcutDir = $ShortcutDir; SourceDir = $SourceDir; MachineFile = $MachineFile; Target = $Target
         PlanName = $PlanName; MutexName = $MutexName; LockTimeoutMs = $LockTimeoutMs; SourceScheme = $SourceScheme; FallbackScheme = $FallbackScheme
         Accept = [bool]$AcceptConflict; Refresh = [bool]$Refresh; Load = [bool]$Load; NoElevate = [bool]$NoElevate; WhatIf = [bool]$WhatIf
         Warnings = [Collections.Generic.List[string]]::new() }
@@ -416,10 +416,10 @@ function Invoke-WppInstall($Ctx) {
         catch { Stop-Wpp RollbackIncomplete "Install failed ($($cause.Exception.Message)) and cleanup is unfinished ($($_.Exception.Message)). Run Recover." }
         throw $cause
     }
-    @{ message = 'Installed. Everyday settings are still active; use the Performance shortcut when you want the profile.'; planGuid = $new }
+    @{ message = 'Installed. Everyday settings are still active. In a new terminal, use: performance on'; planGuid = $new }
 }
 
-$script:Files = 'PSPerformanceProfile.ps1', 'lib\Core.psm1', 'lib\WindowsProvider.ps1', 'lib\Native.cs', 'docs\USER-GUIDE.md'
+$script:Files = 'PSPerformanceProfile.ps1', 'PSPerformanceProfile.psd1', 'PSPerformanceProfile.psm1', 'lib\Core.psm1', 'lib\WindowsProvider.ps1', 'lib\Native.cs', 'docs\USER-GUIDE.md', 'LICENSE'
 function Install-WppFiles($Ctx) {
     if (-not $Ctx.InstallDir) { return }
     if ((Join-Path $Ctx.SourceDir '.') -ne (Join-Path $Ctx.InstallDir '.')) {
@@ -430,14 +430,20 @@ function Install-WppFiles($Ctx) {
         Copy-Item -LiteralPath $Ctx.MachineFile -Destination (Join-Path $Ctx.InstallDir 'machine.json') -Force
     }
     & $Ctx.P.SetShortcuts $Ctx.ShortcutDir $Ctx.InstallDir
+    # Before it was a module, the utility lived elsewhere. The state folder is the same, so only files move.
+    if ($Ctx.LegacyDir -and (Join-Path $Ctx.SourceDir '.') -ne (Join-Path $Ctx.LegacyDir '.')) { Remove-WppProgramDir $Ctx.LegacyDir }
 }
 function Remove-WppFiles($Ctx) {
     if (-not $Ctx.InstallDir) { return }
     & $Ctx.P.RemoveShortcuts $Ctx.ShortcutDir $Ctx.InstallDir
-    foreach ($f in $script:Files + 'machine.json') { $p = Join-Path $Ctx.InstallDir $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p } }
+    Remove-WppProgramDir $Ctx.InstallDir
+}
+function Remove-WppProgramDir([string]$Dir) {
+    # Only files this utility installs, and folders only once empty.
+    foreach ($f in $script:Files + 'machine.json') { $p = Join-Path $Dir $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p } }
     foreach ($d in 'lib', 'docs', '.') {
-        $p = Join-Path $Ctx.InstallDir $d
-        if ((Test-Path -LiteralPath $p) -and -not (Get-ChildItem -LiteralPath $p -Force)) { Remove-Item -LiteralPath $p }
+        $p = if ($d -eq '.') { $Dir } else { Join-Path $Dir $d }
+        if ((Test-Path -LiteralPath $p) -and -not (Get-ChildItem -LiteralPath $p -Force)) { Remove-Item -LiteralPath $p -ErrorAction Ignore }
     }
 }
 
